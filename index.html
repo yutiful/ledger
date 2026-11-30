@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="대표님 가계부">
+<title>대표님 가계부</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%92%B0%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%232563eb'/%3E%3Ctext x='90' y='125' font-size='100' text-anchor='middle'%3E%F0%9F%92%B0%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--sub:#6b7280;--line:#e5e7eb;--acc:#2563eb;--red:#dc2626;--grn:#16a34a}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1b1e25;--ink:#eef0f4;--sub:#9aa1ad;--line:#2b2f38}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Malgun Gothic",sans-serif}
+main{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 12px;display:flex;justify-content:space-between;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;color:var(--sub);margin:0 0 8px;font-weight:600}
+.big{font-size:26px;font-weight:700}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--acc)}
+.row{display:flex;justify-content:space-between;padding:3px 0}
+.row b{font-variant-numeric:tabular-nums}
+.row.editing{background:rgba(37,99,235,.08);border-radius:8px;padding:4px 6px}
+input,select,button{font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1}.seg .on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.go{background:var(--acc);color:#fff;border:0;font-weight:700;cursor:pointer}
+.it{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.it .m{flex:1;min-width:0}.it .m small{color:var(--sub)}.it .a{font-weight:700;white-space:nowrap}
+.it .x,.it .e,.row .x,.fxe,.fxd{width:auto;padding:4px 9px;border:0;color:var(--sub);background:none;cursor:pointer}
+.fxe,.fxd{padding:2px 7px}
+.it.editing{background:rgba(37,99,235,.08);border-radius:8px}
+.mv{display:inline-flex;margin-left:6px}.mv button{width:auto;padding:0 7px;border:0;background:none;color:var(--sub);cursor:pointer;font-size:13px}
+.row span:first-child{flex:1}.row{align-items:center}
+.plus{color:var(--grn)}.warn{color:var(--red)}
+.mon{display:flex;gap:6px;align-items:center}.mon button{width:auto;padding:6px 12px}
+#msg{color:var(--sub);font-size:13px;text-align:center;min-height:18px}
+#gSync:disabled{opacity:.5}
+.list-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.list-head h2{margin:0}
+.qbox{position:relative;flex:1 1 100%;max-width:100%;display:flex;align-items:center}
+#qInput{padding:9px 34px 9px 12px;font-size:16px;border-radius:10px}
+#qClear{position:absolute;right:4px;width:auto;padding:4px 8px;border:0;background:none;color:var(--sub);cursor:pointer;font-size:14px}
+@media(max-width:999px){
+ input,select{font-size:16px}
+ h1{font-size:18px;gap:6px;flex-wrap:wrap}
+ .big{font-size:24px}
+}
+@media(min-width:1000px){.qbox{flex:1 1 260px;max-width:420px}#qInput{font-size:14px;padding:8px 34px 8px 12px}}
+mark.hl{background:#fef08a;color:#111827;padding:0 2px;border-radius:3px}
+/* PC: 한눈에 (가로 배치) */
+@media(min-width:1000px){
+ main{max-width:1500px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:stretch;padding:20px}
+ main>h1,#msg{grid-column:1/-1}
+ .card{margin:0}
+ #inCard{grid-column:1;grid-row:3/span 2;align-self:start}
+ #calCard{grid-column:2/5}
+ #totCard{grid-column:2/5}
+ .inc{border-top:4px solid var(--grn)} .exp{border-top:4px solid var(--red)}
+ #listCard{grid-column:1/-1}
+ #items{display:grid;grid-template-columns:repeat(3,1fr);column-gap:24px}
+}
+.card.fxI{background:#e6f4ff}.card.fxE{background:#ffecec}
+@media(prefers-color-scheme:dark){.card.fxI{background:#16283a}.card.fxE{background:#3a1c1f}}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+#cal .h{text-align:center;font-size:12px;color:var(--sub)}
+#cal .d{min-height:62px;border:1px solid var(--line);border-radius:8px;padding:3px 4px;font-size:11px;line-height:1.3;overflow:hidden}
+#cal .d .n{font-size:12px;font-weight:700}#cal .d.t{border-color:var(--acc);border-width:2px}
+#cal .d .p{color:var(--grn);font-weight:700}#cal .d .m{color:var(--red)}#cal .d .f{opacity:.5}
+@media(min-width:1000px){#cal .d{min-height:78px;font-size:12px}}
+#gate{position:fixed;inset:0;background:var(--bg);z-index:99;display:flex;align-items:flex-start;justify-content:center;padding:60px 16px}
+#gate .card{width:100%;max-width:360px}#gate input{margin-bottom:8px}
+</style></head><body>
+<div id="gate"><div class="card"><h2 id="gH">🔒 가계부 잠금</h2>
+<div id="pairBox" style="display:none"><input id="pCode" type="text" placeholder="휴대폰 연결 코드 또는 링크 붙여넣기" autocomplete="off"><button class="go" id="pBtn">기기 연결하기</button></div>
+<div id="lockBox"><input id="g1" type="password" placeholder="비밀번호" autocomplete="off"><input id="g2" type="password" placeholder="한 번 더 입력" autocomplete="off" style="display:none">
+<button class="go" id="gBtn">열기</button></div><p id="gNote" style="color:var(--sub);font-size:13px">불러오는 중…</p></div></div>
+<main>
+<h1><span>💰 가계부 <button id="gLock" style="width:auto;padding:4px 10px;font-size:13px">🔒</button> <button id="gSync" title="동기화 새로고침" style="width:auto;padding:4px 10px;font-size:13px">🔄</button></span><span class="mon"><button id="prev">‹</button><span id="mlabel"></span><button id="next">›</button></span></h1>
+<div id="msg">불러오는 중…</div>
+
+<div class="card" id="inCard"><h2>➕ 입력</h2>
+<div class="seg"><button id="tExp" class="on">지출</button><button id="tInc">수익</button></div>
+<div class="g"><input id="fDate" type="date"><input id="fAmt" inputmode="decimal" placeholder="금액 (12000, 2.5만)"></div>
+<input id="fMemo" placeholder="내용 (예: 지유 이유식)" style="margin-bottom:8px">
+<div class="g"><select id="fCat"></select><button class="go" id="add">저장</button></div>
+<div class="g" id="catAdd" style="display:none"><input id="newCat" placeholder="새 카테고리"><button id="addCat">➕ 카테고리 추가</button></div>
+<label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;cursor:pointer"><input type="checkbox" id="fFix" style="width:auto"><span id="fFixTxt">📌 고정으로 반복 (자동 입력)</span></label>
+<div class="g" id="fixOpt" style="display:none"><select id="fFreq"><option value="m">매달</option><option value="d">매일</option></select><input id="fDay" type="number" min="1" max="31" placeholder="며칠에 (1~31)"></div>
+<button id="cancel" style="display:none;margin-top:4px">수정 취소</button>
+</div>
+
+<div class="card" id="calCard"><h2>📅 이번 달 달력 <small style="font-weight:400">(날짜를 누르면 내역 · 연한 글자 = 아직 안 들어온 고정 항목)</small></h2><div id="cal"></div><div id="calDet" style="margin-top:8px"></div></div>
+
+<div class="card" id="totCard"><h2>📊 이번 달 전체</h2><div class="big" id="tot"></div><div id="totSub" style="color:var(--sub)"></div></div>
+
+<div class="card inc fxI"><h2>📌 매달 고정 수익</h2><div class="big plus" id="fixIncSum"></div><div id="fixIncRows"></div></div>
+
+<div class="card exp fxE"><h2>📌 매달 고정 지출</h2><div class="big" id="fixExpSum"></div><div id="fixExpRows"></div></div>
+
+<div class="card inc"><h2>🧑‍🍳 생활비 · 알바비</h2><div id="job" style="display:none"></div><div id="jobRows"></div></div>
+
+<div class="card inc"><h2>💼 사업 수익</h2><div id="bRows"></div></div>
+
+<div class="card exp"><h2>🏠 지출 (생활비 한 달 150만원 · 사업비 제외)</h2>
+<div class="big" id="lLeft"></div><div class="bar"><i id="lBar"></i></div>
+<div id="lRows"></div></div>
+
+<div class="card exp"><h2>🧾 생활비(150만원) 상세 내역</h2><div class="big" id="expSum"></div><div id="expRows" style="max-height:320px;overflow:auto"></div></div>
+
+<div class="card exp"><h2>🧾 일반 지출 상세 내역 (사업비·기타지출)</h2><div style="color:var(--sub);font-size:13px;margin-bottom:2px">총 합계금액</div><div class="big" id="genSum"></div></div>
+
+<div class="card exp"><h2>🧾 사업비 지출 (150만원과 별도)</h2><div class="big" id="biz"></div><div id="bizNet" style="color:var(--sub)"></div><div id="bizRows" style="max-height:240px;overflow:auto"></div></div>
+
+<div class="card exp"><h2>🧾 기타 지출 (150만원과 별도)</h2><div class="big" id="etc"></div><div id="etcRows" style="max-height:240px;overflow:auto"></div></div>
+
+<div class="card" id="listCard"><div class="list-head"><h2>📋 이번 달 내역 <small id="qStat" style="font-weight:400;color:var(--sub);margin-left:6px"></small></h2><div class="qbox"><input id="qInput" type="text" placeholder="🔍 내역 검색 (단어 일부·카테고리·날짜·금액)" autocomplete="off"><button id="qClear" type="button" title="검색어 지우기" style="display:none">✕</button></div></div><div id="items"></div></div>
+</main>
+<script>
+const BUDGET=1500000, BASE_BIZ=["유튜브 수익","네이버클립 수익","쿠팡 수익","공구 수익"]; const OTH=["생활비","알바비"]; let BIZ=BASE_BIZ.slice(), INC=BIZ.concat(OTH), customInc=[], customExp=[], setCol=null; const BASE_LIV=["식비","영양제","생필품","기타"]; const SEP=["사업비","기타지출"]; let LIV=BASE_LIV.slice(), EXP=LIV.concat(SEP);
+const ALIAS={"지유 식비":"식비","필요물품":"생필품","네이버 수익":"네이버클립 수익"};
+const KW={"사업비":["사업","구독","서버","vast","베스트","틱허브","타입캐스트","일레븐","제미나이","클로드","claude","광고","장비","도메인"],
+"영양제":["영양제","비타민","오메가","유산균","철분","칼슘"],
+"식비":["지유","식비","분유","이유식","간식","아침","점심","저녁","김밥","배달","반찬","과일","우유","마트","외식","커피"],
+"생필품":["휴지","생필품","치약","기저귀","물티슈","세제","생활용품","다이소","쿠팡","샴푸","옷"]};
+const $=id=>document.getElementById(id), won=v=>v.toLocaleString("ko-KR")+"원";
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+let type="exp", rows=[], col=null, editId=null, editFixId=null, cur=new Date(); cur.setDate(1);
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+$("fDate").value=today();
+let _dbPromise=null, _localDb=null, _cloudDb=null;
+const PAIR_KEY="agy_ledger_pair_v1";
+function parsePairToken(raw){
+ const s=String(raw||"").trim();
+ const idx=s.indexOf("pair=");
+ const tok=(idx>=0?s.slice(idx+5):s).split("&")[0].trim();
+ if(!tok) return null;
+ try{
+  const b64=tok.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((tok.length+3)%4);
+  const o=JSON.parse(atob(b64));
+  if(o&&o.g&&o.t&&o.k) return {g:String(o.g),t:String(o.t),k:String(o.k)};
+ }catch(e){}
+ return null;
+}
+if(location.hash&&location.hash.includes("pair=")){
+ const p=parsePairToken(location.hash);
+ if(p){try{localStorage.setItem(PAIR_KEY,JSON.stringify(p))}catch(e){}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
+}
+function u8ToB64(u){let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function b64ToU8(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function createCloudGistDb(pair){
+ const mem={ledger:{},settings:{}}, tombs=new Set(), subs={ledger:new Set(),settings:new Set()};
+ let loaded=false, loadPromise=null, keyPromise=null, writeChain=Promise.resolve();
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const snapFor=name=>({docs:Object.entries(mem[name]).map(([id,data])=>({id,data:()=>clone(data)}))});
+ const emit=name=>{const sn=snapFor(name);subs[name].forEach(fn=>{try{fn(sn)}catch(e){console.error(e)}})};
+ const getKey=()=>{
+  if(!keyPromise) keyPromise=crypto.subtle.importKey("raw",b64ToU8(pair.k),{name:"AES-GCM"},false,["encrypt","decrypt"]);
+  return keyPromise;
+ };
+ const decVault=async encStr=>{
+  if(!encStr||!encStr.startsWith("v1.")) return {ledger:{},settings:{},tombstones:[]};
+  const parts=encStr.trim().split(".");
+  const iv=b64ToU8(parts[1]), ct=b64ToU8(parts[2]), k=await getKey();
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv},k,ct);
+  return JSON.parse(new TextDecoder().decode(pt));
+ };
+ const encVault=async obj=>{
+  const iv=crypto.getRandomValues(new Uint8Array(12)), k=await getKey();
+  const pt=new TextEncoder().encode(JSON.stringify(obj));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,pt));
+  return "v1."+u8ToB64(iv)+"."+u8ToB64(ct);
+ };
+ const fetchRemote=async()=>{
+  const r=await fetch("https://api.github.com/gists/"+pair.g,{cache:"no-store",headers:{Authorization:"Bearer "+pair.t,Accept:"application/vnd.github+json"}});
+  if(!r.ok) throw new Error("클라우드 응답 HTTP "+r.status);
+  const j=await r.json();
+  const f=(j.files||{})["vault.enc"];
+  if(!f) return {ledger:{},settings:{},tombstones:[]};
+  let raw=f.content||"";
+  if(f.truncated&&f.raw_url){
+   const rr=await fetch(f.raw_url,{cache:"no-store",headers:{Authorization:"Bearer "+pair.t}});
+   if(rr.ok) raw=await rr.text();
+  }
+  return await decVault(raw);
+ };
+ const applyVault=v=>{
+  mem.ledger={};
+  const tsSet=new Set(v.tombstones||[]);
+  tsSet.forEach(x=>tombs.add(x));
+  Object.entries(v.ledger||{}).forEach(([id,d])=>{if(!tombs.has(id)&&d&&typeof d==="object"){const c=clone(d);delete c.id;mem.ledger[id]=c}});
+  mem.settings={};
+  Object.entries(v.settings||{}).forEach(([id,d])=>{if(d&&typeof d==="object")mem.settings[id]=clone(d)});
+  loaded=true;
+ };
+ const ensureLoaded=()=>{
+  if(loaded) return Promise.resolve();
+  if(!loadPromise) loadPromise=fetchRemote().then(v=>{applyVault(v)}).catch(e=>{loadPromise=null;throw e});
+  return loadPromise;
+ };
+ const mergeAndPush=async()=>{
+  const rem=await fetchRemote().catch(()=>({ledger:{},settings:{},tombstones:[]}));
+  const allTombs=new Set([...(rem.tombstones||[]),...tombs]);
+  const mLed={};
+  Object.entries(rem.ledger||{}).forEach(([id,rv])=>{if(!allTombs.has(id)&&rv&&typeof rv==="object")mLed[id]=clone(rv)});
+  Object.entries(mem.ledger).forEach(([id,lv])=>{
+   if(allTombs.has(id)){delete mLed[id];return}
+   const rv=mLed[id];
+   const lts=Number(lv.uts||lv.ts||0), rts=rv?Number(rv.uts||rv.ts||0):-1;
+   if(!rv||lts>=rts) mLed[id]=clone(lv);
+  });
+  const mSet=Object.assign({},clone(rem.settings||{}),clone(mem.settings));
+  const nextVault={ledger:mLed,settings:mSet,tombstones:[...allTombs].slice(-500),updated_at:Date.now()/1000};
+  const enc=await encVault(nextVault);
+  const pr=await fetch("https://api.github.com/gists/"+pair.g,{method:"PATCH",headers:{Authorization:"Bearer "+pair.t,Accept:"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify({files:{"vault.enc":{content:enc}}})});
+  if(!pr.ok) throw new Error("클라우드 저장 HTTP "+pr.status);
+  applyVault(nextVault);
+  emit("settings");emit("ledger");
+ };
+ const queueWrite=()=>{
+  writeChain=writeChain.then(()=>mergeAndPush());
+  return writeChain;
+ };
+ const pullNow=async()=>{
+  const v=await fetchRemote();
+  applyVault(v);
+  emit("settings");emit("ledger");
+ };
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&loaded)pullNow().catch(()=>{})});
+ window.addEventListener("focus",()=>{if(loaded)pullNow().catch(()=>{})});
+ const collection=name=>({
+  onSnapshot(cb,errCb){
+   subs[name].add(cb);
+   ensureLoaded().then(()=>cb(snapFor(name))).catch(e=>{if(errCb)errCb(e)});
+   return ()=>subs[name].delete(cb);
+  },
+  async get(){await ensureLoaded();return snapFor(name)},
+  doc(id){
+   return {
+    async set(data){
+     await ensureLoaded();
+     const c=clone(data);delete c.id;
+     mem[name][id]=c;
+     if(name==="ledger") tombs.delete(id);
+     emit(name);
+     await queueWrite();
+    },
+    async delete(){
+     await ensureLoaded();
+     delete mem[name][id];
+     if(name==="ledger") tombs.add(id);
+     emit(name);
+     await queueWrite();
+    }
+   };
+  }
+ });
+ return {isCloudGist:true,collection,pullNow};
+}
+function createLocalDb(){
+ const mem={ledger:{},settings:{}}, subs={ledger:new Set(),settings:new Set()};
+ let loaded=false, loadPromise=null, bootHtmlMtime=0;
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const snapFor=name=>({docs:Object.entries(mem[name]).map(([id,data])=>({id,data:()=>clone(data)}))});
+ const emit=name=>{const sn=snapFor(name);subs[name].forEach(fn=>{try{fn(sn)}catch(e){console.error(e)}})};
+ const applyState=st=>{
+  if(st&&st.html_mtime){if(!bootHtmlMtime)bootHtmlMtime=st.html_mtime;else if(st.html_mtime>bootHtmlMtime+0.5){location.reload();return}}
+  mem.ledger={}; (st.ledger||[]).forEach(r=>{if(r&&r.id){const c=clone(r);delete c.id;mem.ledger[r.id]=c}});
+  mem.settings={}; Object.entries(st.settings||{}).forEach(([k,v])=>{if(v&&typeof v==="object")mem.settings[k]=clone(v)});
+  loaded=true;
+ };
+ window.addEventListener("focus",()=>{if(bootHtmlMtime)fetch("/api/ledger/state").then(r=>r.ok?r.json():null).then(st=>{if(st&&st.html_mtime&&st.html_mtime>bootHtmlMtime+0.5)location.reload()}).catch(()=>{})});
+ const ensureLoaded=()=>{
+  if(loaded) return Promise.resolve();
+  if(!loadPromise) loadPromise=fetch("/api/ledger/state").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(st=>{applyState(st)}).catch(e=>{loadPromise=null;throw e});
+  return loadPromise;
+ };
+ const writeOps=async ops=>{
+  const r=await fetch("/api/ledger/write",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ops})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok) throw new Error(j.error||("HTTP "+r.status));
+ };
+ const collection=name=>({
+  onSnapshot(cb,errCb){
+   subs[name].add(cb);
+   ensureLoaded().then(()=>cb(snapFor(name))).catch(e=>{if(errCb)errCb(e)});
+   return ()=>subs[name].delete(cb);
+  },
+  async get(){await ensureLoaded();return snapFor(name)},
+  doc(id){
+   return {
+    async set(data){
+     await ensureLoaded();
+     mem[name][id]=clone(data);
+     emit(name);
+     await writeOps([{op:"set",collection:name,id,data:clone(data)}]);
+    },
+    async delete(){
+     await ensureLoaded();
+     delete mem[name][id];
+     emit(name);
+     await writeOps([{op:"delete",collection:name,id}]);
+    }
+   };
+  }
+ });
+ return {
+  isLocal:true,
+  collection,
+  refreshFromState(st){applyState(st);emit("settings");emit("ledger")}
+ };
+}
+async function openDb(){
+ if(_dbPromise) return _dbPromise;
+ _dbPromise=(async()=>{
+  const isLocalHost=(location.hostname==="127.0.0.1"||location.hostname==="localhost");
+  if(isLocalHost){
+   _localDb=createLocalDb();
+   return _localDb;
+  }
+  let pair=null;
+  try{const raw=localStorage.getItem(PAIR_KEY);if(raw)pair=JSON.parse(raw)}catch(e){}
+  if(pair&&pair.g&&pair.t&&pair.k){
+   _cloudDb=createCloudGistDb(pair);
+   return _cloudDb;
+  }
+  if(window.claude&&typeof window.claude.use==="function"){
+   try{const db=await window.claude.use("db");if(db)return db}catch(e){}
+  }
+  return null;
+ })();
+ return _dbPromise;
+}
+function fillCats(){const l=type==="inc"?INC:EXP, keep=$("fCat").value;$("fCat").innerHTML=l.map(c=>"<option>"+esc(c)+"</option>").join("");if(l.includes(keep))$("fCat").value=keep;$("catAdd").style.display="grid";$("newCat").placeholder=type==="inc"?"새 수익 카테고리 (예: 강의 수익)":"새 지출 카테고리 (예: 병원비)";guess()}
+let catDoc={};
+const ord=(l,o)=>o&&o.length?l.slice().sort((a,b)=>(o.indexOf(a)+1||999)-(o.indexOf(b)+1||999)):l;
+let fixList=[], fixLoaded=false, rowsLoaded=false, syncing=false;
+const ymd=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
+async function syncFixed(){if(syncing||!fixLoaded||!rowsLoaded||!col)return;syncing=true;let n=0;
+ try{const have=new Set(rows.map(r=>r.id)), end=new Date(today()+"T12:00:00");
+  for(const f of fixList){let d=new Date(f.start+"T12:00:00");const lim=new Date(end);lim.setDate(lim.getDate()-62);if(d<lim)d=lim;
+   for(;d<=end;d.setDate(d.getDate()+1)){const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    if(f.freq==="m"&&d.getDate()!==Math.min(f.day,last))continue;
+    const ds=ymd(d), id="fx_"+f.id+"_"+ds;if(have.has(id))continue;
+    await col.doc(id).set({date:ds,memo:f.memo,amount:f.amount,cat:f.cat,ts:Date.now(),fixed:f.id});have.add(id);n++}}
+  if(n)$("msg").textContent="📌 고정 항목 "+n+"건을 자동으로 입력했어요"}
+ catch(e){$("msg").textContent="고정 항목 자동 입력 실패: "+e.message}
+ syncing=false}
+async function saveFixed(l){await setCol.doc("fixed").set({list:l});fixList=l;renderFixed();await syncFixed()}
+const fRow=f=>"<div class='row"+(f.id===editFixId?" editing":"")+"'><span class='fxm' data-id='"+esc(f.id)+"' style='cursor:pointer' title='클릭하여 고정 내역 수정'>"+esc(f.memo)+" <small style='color:var(--sub)'>"+esc(f.cat)+" · "+(f.freq==="d"?"매일":"매달 "+f.day+"일")+"</small></span><b class='"+(f.amount>0?"plus":"")+"'>"+won(Math.abs(f.amount))+"</b><span class='mv'><button class='fxe' data-id='"+esc(f.id)+"' title='고정 내역 수정'>✏</button><button class='fxd' data-id='"+esc(f.id)+"' title='고정 해제'>✕</button></span></div>";
+function renderFixed(){const per=f=>f.freq==="d"?Math.abs(f.amount)*30:Math.abs(f.amount);
+ const inc=fixList.filter(f=>f.amount>0).reduce((t,f)=>t+per(f),0), exp=fixList.filter(f=>f.amount<0).reduce((t,f)=>t+per(f),0);
+ $("fixIncSum").textContent=won(inc);$("fixExpSum").textContent=won(exp);
+ const fr=l=>l.length?l.map(fRow).join(""):"<div style='color:var(--sub);font-size:13px'>입력할 때 «📌 고정으로 반복»을 체크하면 여기에 생겨요</div>";
+ $("fixIncRows").innerHTML=fr(fixList.filter(f=>f.amount>0));$("fixExpRows").innerHTML=fr(fixList.filter(f=>f.amount<0));
+ document.querySelectorAll(".fxe,.fxm").forEach(el=>el.onclick=()=>startFixEdit(el.dataset.id));
+ document.querySelectorAll(".fxd").forEach(b=>b.onclick=async()=>{if(!confirmDel(b))return;if(b.dataset.id===editFixId)endEdit();try{await saveFixed(fixList.filter(f=>f.id!==b.dataset.id));$("msg").textContent="고정을 해제했어요 (이미 들어간 내역은 그대로)"}catch(e){$("msg").textContent="해제 실패"}})}
+$("fFix").onchange=()=>{$("fixOpt").style.display=$("fFix").checked?"grid":"none";if(!$("fDay").value)$("fDay").value=+$("fDate").value.slice(8)};
+$("fFreq").onchange=()=>{$("fDay").style.display=$("fFreq").value==="m"?"block":"none"};
+async function saveCats(p){const d=Object.assign({},catDoc,p);await setCol.doc("cats").set(d);applyCats(d)}
+async function move(k,i,dir){const l=(k==="b"?BIZ:LIV).slice(),j=i+dir;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];
+ try{await saveCats(k==="b"?{bizOrder:l}:{livOrder:l})}catch(e){$("msg").textContent="순서 저장 실패: "+e.message}}
+const mvBtns=(k,i)=>"<span class='mv'><button data-k='"+k+"' data-i='"+i+"' data-d='-1' title='위로'>▲</button><button data-k='"+k+"' data-i='"+i+"' data-d='1' title='아래로'>▼</button><button class='dc' data-k='"+k+"' data-i='"+i+"' title='카테고리 삭제'>✕</button></span>";
+async function delCat(k,i,btn){const c=(k==="b"?BIZ:LIV)[i];if(!c||!confirmDel(btn))return;
+ try{await saveCats({hide:(catDoc.hide||[]).concat([c]),inc:customInc.filter(x=>x!==c),exp:customExp.filter(x=>x!==c)});$("msg").textContent="«"+c+"» 카테고리를 지웠어요 (이 카테고리로 적은 내역은 그대로 남아요)"}
+ catch(e){$("msg").textContent="삭제 실패: "+e.message}}
+function applyCats(d){catDoc=d||{};const inc=catDoc.inc,exp=catDoc.exp;customInc=(inc||[]).filter(c=>c&&!BASE_BIZ.includes(c)&&!OTH.includes(c));const hid=catDoc.hide||[];BIZ=ord(BASE_BIZ.concat(customInc),catDoc.bizOrder).filter(c=>!hid.includes(c));INC=BIZ.concat(OTH);
+ customExp=(exp||[]).filter(c=>c&&!BASE_LIV.includes(c)&&!SEP.includes(c));LIV=ord(BASE_LIV.concat(customExp),catDoc.livOrder).filter(c=>!hid.includes(c));EXP=LIV.concat(SEP);fillCats();render()}
+async function addCat(){const c=$("newCat").value.trim().replace(/[|\n]/g,"/");
+ if(!c){$("msg").textContent="카테고리 이름을 넣어 주세요";return}
+ if(INC.includes(c)||EXP.includes(c)){$("msg").textContent="이미 있는 카테고리예요";$("fCat").value=c;return}
+ if(!setCol){$("msg").textContent="저장소에 연결되지 않았어요";return}
+ const ni=type==="inc"?customInc.concat([c]):customInc, ne=type==="exp"?customExp.concat([c]):customExp;
+ try{await saveCats({inc:ni,exp:ne,hide:(catDoc.hide||[]).filter(x=>x!==c)});$("newCat").value="";$("fCat").value=c;$("msg").textContent="«"+c+"» 카테고리를 추가했어요 ✓"}
+ catch(e){$("msg").textContent="카테고리 저장 실패: "+e.message}}
+function guess(){if(editId||editFixId)return;const m=$("fMemo").value.toLowerCase();
+ if(type==="inc"){const c=/알바|시급|급여|월급/.test(m)?"알바비":m.includes("유튜브")?"유튜브 수익":(m.includes("네이버")||m.includes("클립"))?"네이버클립 수익":m.includes("쿠팡")?"쿠팡 수익":/공구|공동구매/.test(m)?"공구 수익":null;if(c)$("fCat").value=c;return}
+ for(const c of ["사업비","영양제","식비","생필품"]) if(KW[c].some(w=>m.includes(w))){$("fCat").value=c;return}}
+function setType(t){type=t;$("tExp").classList.toggle("on",t==="exp");$("tInc").classList.toggle("on",t==="inc");fillCats()}
+$("addCat").onclick=addCat;$("newCat").onkeydown=e=>{if(e.key==="Enter")addCat()};
+$("tExp").onclick=()=>setType("exp");$("tInc").onclick=()=>setType("inc");$("fMemo").oninput=guess;fillCats();
+function amt(s){const m=s.replace(/,/g,"").match(/(\d+(?:\.\d+)?)\s*(만|천)?/);if(!m)return 0;return Math.round(+m[1]*({"만":1e4,"천":1e3}[m[2]]||1))}
+const DOC="433c3fa9-0a7b-4a5c-ac1b-7d4912d48be2", NODE="b36a6f2b-a3cc";
+async function logLine(line){
+ if(_localDb) return true;
+ try{const mcp=await claude.use("mcp"); if(!mcp) return false;
+  await mcp.callTool("Claude Docs","update",{ref:{object:"node",id:NODE},engine:"prose",container:{kind:"project",id:DOC},
+   payload:{ops:[{op:"insert",target:{kind:"root"},side:"end",source:{from:{kind:"inline",content:line},as:"text"}}]}});
+  return true}catch(e){console.log("[가계부] 문서 기록 실패",e&&(e.code||e.message));return false}}
+const clean=t=>String(t).replace(/[|\n]/g,"/");
+async function syncEditedFixedRows(updated){
+ const td=today(), ym=td.slice(0,7);
+ const targets=rows.filter(r=>(r.fixed===updated.id||String(r.id).startsWith("fx_"+updated.id+"_"))&&r.date&&r.date.slice(0,7)>=ym);
+ for(const r of targets){
+  const rYm=r.date.slice(0,7);
+  const [ry,rm]=rYm.split("-").map(Number);
+  const lastD=new Date(ry,rm,0).getDate();
+  if(updated.freq==="m"){
+   const targetDs=rYm+"-"+String(Math.min(updated.day,lastD)).padStart(2,"0");
+   if(r.date!==targetDs||targetDs<updated.start||targetDs>td){
+    await col.doc(r.id).delete(); logLine("DEL|"+r.id);
+   }else{
+    await col.doc(r.id).set({date:r.date,memo:updated.memo,amount:updated.amount,cat:updated.cat,ts:r.ts||Date.now(),fixed:updated.id});
+    logLine(["ADD",r.id,r.date,updated.amount,updated.cat,clean(updated.memo)].join("|"));
+   }
+  }else{
+   if(r.date<updated.start||r.date>td){
+    await col.doc(r.id).delete(); logLine("DEL|"+r.id);
+   }else{
+    await col.doc(r.id).set({date:r.date,memo:updated.memo,amount:updated.amount,cat:updated.cat,ts:r.ts||Date.now(),fixed:updated.id});
+    logLine(["ADD",r.id,r.date,updated.amount,updated.cat,clean(updated.memo)].join("|"));
+   }
+  }
+ }
+}
+$("add").onclick=async()=>{
+ const a=amt($("fAmt").value), memo=$("fMemo").value.trim()||"(메모 없음)";
+ if(!a){$("msg").textContent="금액을 넣어 주세요";return}
+ if(!col){$("msg").textContent="저장소에 연결되지 않았어요";return}
+ $("add").disabled=true;
+ try{
+  if(editFixId){
+   const fid=editFixId;
+   if(!$("fFix").checked){
+    await saveFixed(fixList.filter(x=>x.id!==fid));
+    endEdit();
+    $("msg").textContent="고정을 해제했어요 (이미 들어간 내역은 그대로)";
+    $("add").disabled=false;
+    return;
+   }
+   const day=Math.min(31,Math.max(1,+$("fDay").value||+$("fDate").value.slice(8)));
+   const updated={id:fid,amount:type==="inc"?a:-a,memo,cat:$("fCat").value,freq:$("fFreq").value,day,start:$("fDate").value};
+   await syncEditedFixedRows(updated);
+   await saveFixed(fixList.map(x=>x.id===fid?updated:x));
+   endEdit();
+   $("msg").textContent="📌 고정 내역을 수정했어요 ✓ (이번 달·옵시디언 자동 반영)";
+   $("add").disabled=false;
+   return;
+  }
+  if($("fFix").checked&&!editId){
+   const day=Math.min(31,Math.max(1,+$("fDay").value||+$("fDate").value.slice(8)));
+   const f={id:Date.now().toString(36),amount:type==="inc"?a:-a,memo,cat:$("fCat").value,freq:$("fFreq").value,day,start:$("fDate").value};
+   await saveFixed(fixList.concat([f]));
+   endEdit();
+   $("msg").textContent="📌 고정 항목으로 등록했어요 — 날짜가 되면 자동으로 들어가요";
+   $("add").disabled=false;
+   return;
+  }
+  const wasEdit=!!editId, id=editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const old=wasEdit?rows.find(r=>r.id===id):null;
+  const fxTarget=(wasEdit&&old&&old.fixed&&$("fFix").checked)?fixList.find(x=>x.id===old.fixed):null;
+  const rec={date:$("fDate").value,memo:memo,amount:type==="inc"?a:-a,cat:$("fCat").value,ts:old&&old.ts?old.ts:Date.now(),uts:Date.now()};
+  if(old&&old.fixed&&fxTarget) rec.fixed=old.fixed;
+  await col.doc(id).set(rec);
+  let w=wasEdit?"수정했어요 ✓":"저장했어요 ✓";
+  if(fxTarget){
+   const day=Math.min(31,Math.max(1,+$("fDay").value||+$("fDate").value.slice(8)));
+   const updatedFx=Object.assign({},fxTarget,{amount:rec.amount,memo,cat:rec.cat,freq:$("fFreq").value,day});
+   await syncEditedFixedRows(updatedFx);
+   await saveFixed(fixList.map(x=>x.id===updatedFx.id?updatedFx:x));
+   w="📌 고정 내역과 이번 달 기록을 함께 수정했어요 ✓";
+  }
+  endEdit();
+  $("msg").textContent=w;
+  const ok=await logLine(["ADD",id,rec.date,rec.amount,rec.cat,clean(memo)].join("|"));
+  $("msg").textContent=_localDb?w:(ok?w+" (옵시디언 대기)":w+" (옵시디언 기록은 실패 — «가계부 정리»로 맞춰집니다)");
+ }
+ catch(e){$("msg").textContent="저장 실패: "+e.message}
+ $("add").disabled=false};
+function confirmDel(b){if(b.dataset.armed)return true;b.dataset.armed=1;b.textContent="삭제?";b.style.color="var(--red)";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="✕";b.style.color=""}},3000);return false}
+function startFixEdit(fid){
+ const f=fixList.find(x=>x.id===fid);if(!f)return;
+ editId=null;editFixId=fid;
+ setType(f.amount>0?"inc":"exp");
+ $("fDate").value=f.start||today();
+ $("fAmt").value=String(Math.abs(f.amount));
+ $("fMemo").value=f.memo==="(메모 없음)"?"":f.memo;
+ const c=ALIAS[f.cat]||f.cat;
+ if([...$("fCat").options].every(o=>o.value!==c)){const op=document.createElement("option");op.value=op.textContent=c;$("fCat").appendChild(op)}
+ $("fCat").value=c;
+ $("fFix").checked=true;
+ $("fFixTxt").textContent="📌 고정으로 반복 (체크 해제 후 저장하면 고정 해제)";
+ $("fixOpt").style.display="grid";
+ $("fFreq").value=f.freq||"m";
+ $("fDay").value=f.day||+$("fDate").value.slice(8);
+ $("fDay").style.display=($("fFreq").value==="m"?"block":"none");
+ $("add").textContent="고정 수정 저장";$("cancel").style.display="block";
+ $("msg").textContent="✏ 위 입력칸에서 고정 내역을 고친 뒤 «고정 수정 저장»을 눌러 주세요";
+ renderFixed();render();
+ $("fAmt").scrollIntoView({behavior:"smooth",block:"center"});$("fAmt").focus();
+}
+function startEdit(id){
+ const r=rows.find(x=>x.id===id);if(!r)return;
+ editFixId=null;editId=id;
+ setType(r.amount>0?"inc":"exp");
+ $("fDate").value=r.date;$("fAmt").value=String(Math.abs(r.amount));$("fMemo").value=r.memo==="(메모 없음)"?"":r.memo;
+ const c=ALIAS[r.cat]||r.cat;
+ if([...$("fCat").options].every(o=>o.value!==c)){const op=document.createElement("option");op.value=op.textContent=c;$("fCat").appendChild(op)}
+ $("fCat").value=c;
+ const fx=r.fixed?fixList.find(x=>x.id===r.fixed):null;
+ if(fx){
+  $("fFix").checked=true;
+  $("fFixTxt").textContent="📌 고정 설정도 함께 수정 (해제 시 이번 달 내역만 수정)";
+  $("fixOpt").style.display="grid";
+  $("fFreq").value=fx.freq||"m";
+  $("fDay").value=fx.day||+r.date.slice(8);
+  $("fDay").style.display=($("fFreq").value==="m"?"block":"none");
+ }else{
+  $("fFix").checked=false;
+  $("fFixTxt").textContent="📌 고정으로 반복 (자동 입력)";
+  $("fixOpt").style.display="none";
+ }
+ $("add").textContent="수정 저장";$("cancel").style.display="block";$("msg").textContent="✏ 위 입력칸에서 고친 뒤 «수정 저장»을 눌러 주세요";
+ renderFixed();render();$("fAmt").scrollIntoView({behavior:"smooth",block:"center"});$("fAmt").focus();
+}
+function endEdit(){editId=null;editFixId=null;$("fAmt").value="";$("fMemo").value="";$("fDate").value=today();$("fFix").checked=false;$("fFixTxt").textContent="📌 고정으로 반복 (자동 입력)";$("fixOpt").style.display="none";$("fDay").value="";$("add").textContent="저장";$("cancel").style.display="none";renderFixed();render()}
+$("cancel").onclick=()=>{endEdit();$("msg").textContent="수정을 취소했어요"};
+$("prev").onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};$("next").onclick=()=>{cur.setMonth(cur.getMonth()+1);render()};
+let curMonthRows=[];
+const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+function hl(raw,terms){
+ const s=String(raw||""), ts=(terms||[]).filter(Boolean);
+ if(!ts.length)return esc(s);
+ const pat=ts.slice().sort((a,b)=>b.length-a.length).map(escRe).join("|");
+ if(!pat)return esc(s);
+ return s.split(new RegExp("("+pat+")","gi")).map((p,i)=>i%2===1?"<mark class='hl'>"+esc(p)+"</mark>":esc(p)).join("");
+}
+function bindDel(root){
+ root.querySelectorAll(".x").forEach(b=>b.onclick=async()=>{if(!confirmDel(b))return;if(b.dataset.id===editId)endEdit();try{await col.doc(b.dataset.id).delete();logLine("DEL|"+b.dataset.id)}catch(e){$("msg").textContent="삭제 실패"}});
+}
+function renderList(){
+ const qRaw=($("qInput")?$("qInput").value:"").trim();
+ const terms=qRaw?qRaw.toLowerCase().split(/\s+/).filter(Boolean):[];
+ if($("qClear"))$("qClear").style.display=qRaw?"block":"none";
+ const list=terms.length?curMonthRows.filter(r=>{
+  const cat=r.cat||"", alias=ALIAS[cat]||"", ds=r.date||"", md=ds.slice(5).replace("-","/");
+  const koDay=(+ds.slice(5,7))+"월 "+(+ds.slice(8))+"일";
+  const abs=Math.abs(r.amount||0);
+  const hay=[r.memo||"",cat,alias,ds,md,koDay,String(abs),abs.toLocaleString("ko-KR"),r.fixed?"고정 반복":"",r.amount>0?"수익 수입":"지출"].join(" ").toLowerCase();
+  const hayNs=hay.replace(/\s+/g,"");
+  return terms.every(t=>hay.includes(t)||hayNs.includes(t.replace(/\s+/g,"")));
+ }):curMonthRows;
+ if($("qStat")){
+  if(!terms.length){
+   $("qStat").textContent=curMonthRows.length?"총 "+curMonthRows.length+"건":"";
+  }else{
+   const fInc=list.filter(r=>r.amount>0).reduce((t,r)=>t+r.amount,0);
+   const fExp=list.filter(r=>r.amount<0).reduce((t,r)=>t-r.amount,0);
+   const sumTxt=list.length?" · "+(fInc&&fExp?"+"+won(fInc)+" / -"+won(fExp):fInc?"+"+won(fInc):"-"+won(fExp)):"";
+   $("qStat").textContent="검색 "+list.length+"/"+curMonthRows.length+"건"+sumTxt;
+  }
+ }
+ $("items").innerHTML=list.length?list.map(r=>"<div class='it"+(r.id===editId?" editing":"")+"'><div class='m' data-id='"+esc(r.id)+"'>"+(r.fixed?"📌 ":"")+hl(r.memo,terms)+"<br><small>"+hl(r.date.slice(5).replace("-","/"),terms)+" · "+hl(r.cat,terms)+"</small></div><div class='a "+(r.amount>0?"plus":"")+"'>"+(r.amount>0?"+":"")+r.amount.toLocaleString("ko-KR")+"</div><button class='e' title='수정' data-id='"+esc(r.id)+"'>✏</button><button class='x' title='삭제' data-id='"+esc(r.id)+"'>✕</button></div>").join(""):"<div style='color:var(--sub);grid-column:1/-1;padding:8px 0'>"+(curMonthRows.length?"«"+esc(qRaw)+"» 검색 결과가 없어요":"아직 내역이 없어요")+"</div>";
+ $("items").querySelectorAll(".e").forEach(b=>b.onclick=()=>startEdit(b.dataset.id));
+ $("items").querySelectorAll(".it .m").forEach(m=>{m.style.cursor="pointer";m.onclick=()=>startEdit(m.dataset.id)});
+ bindDel($("items"));
+}
+function render(){
+ const mm=String(cur.getMonth()+1).padStart(2,"0"), key=cur.getFullYear()+"-"+mm;
+ $("mlabel").textContent=String(cur.getFullYear()).slice(2)+"."+mm;
+ const rs=rows.filter(r=>r.date&&r.date.startsWith(key)).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+ curMonthRows=rs;
+ const s={};rs.forEach(r=>{let c=ALIAS[r.cat]||r.cat;if(!INC.includes(c)&&!EXP.includes(c))c=r.amount<0?"기타":"공구 수익";s[c]=(s[c]||0)+Math.abs(r.amount)});
+ const liv=LIV.reduce((t,c)=>t+(s[c]||0),0), left=BUDGET-liv, pct=Math.min(100,liv*100/BUDGET);
+ $("lLeft").innerHTML=left>=0?"남은 돈 "+won(left):"<span class='warn'>⚠ "+won(-left)+" 초과</span>";
+ $("lBar").style.width=pct+"%";$("lBar").style.background=pct>=100?"var(--red)":pct>=80?"#f59e0b":"var(--acc)";
+ $("lRows").innerHTML=LIV.map((c,i)=>"<div class='row'><span>"+esc(c)+"</span><b>"+won(s[c]||0)+"</b>"+mvBtns("l",i)+"</div>").join("")+"<div class='row'><span>사용 "+Math.round(liv*100/BUDGET)+"%</span><b>"+won(liv)+"</b></div>";
+ const bi=BIZ.reduce((t,c)=>t+(s[c]||0),0), job=OTH.reduce((t,c)=>t+(s[c]||0),0), biz=s["사업비"]||0, etc=s["기타지출"]||0, net=bi+job-liv-biz-etc;$("etc").textContent=won(etc);
+ $("bRows").innerHTML=BIZ.map((c,i)=>"<div class='row'><span>"+esc(c)+"</span><b class='plus'>"+won(s[c]||0)+"</b>"+mvBtns("b",i)+"</div>").join("")+"<div class='row' style='border-top:1px solid var(--line);margin-top:4px;padding-top:6px'><b>합계</b><b class='plus'>"+won(bi)+"</b></div>";
+ $("job").textContent=won(job);$("jobRows").innerHTML=OTH.map(c=>"<div class='row'><span>"+c+"</span><b class='plus'>"+won(s[c]||0)+"</b></div>").join("");
+ $("biz").textContent=won(biz);$("bizNet").textContent="사업 순이익(사업 수익 − 사업비) "+won(bi-biz);
+ const ex=rs.filter(r=>r.amount<0), isL=r=>!SEP.includes(ALIAS[r.cat]||r.cat), lx=ex.filter(isL), gx=ex.filter(r=>!isL(r));
+ $("expSum").textContent=won(lx.reduce((t,r)=>t-r.amount,0));$("genSum").textContent=won(gx.reduce((t,r)=>t-r.amount,0));
+ $("expRows").innerHTML=lx.length?lx.map(r=>"<div class='row'><span>"+(r.fixed?"📌 ":"")+esc(r.memo)+" <small style='color:var(--sub)'>"+r.date.slice(5).replace("-","/")+" · "+esc(ALIAS[r.cat]||r.cat)+"</small></span><b>"+won(-r.amount)+"</b><button class='x' title='삭제' data-id='"+esc(r.id)+"'>✕</button></div>").join(""):"<div style='color:var(--sub);font-size:13px'>이번 달 지출이 없어요</div>";
+ const sub=c=>{const l=ex.filter(r=>(ALIAS[r.cat]||r.cat)===c);return l.length?l.map(r=>"<div class='row'><span>"+(r.fixed?"📌 ":"")+esc(r.memo)+" <small style='color:var(--sub)'>"+r.date.slice(5).replace("-","/")+"</small></span><b>"+won(-r.amount)+"</b><button class='x' title='삭제' data-id='"+esc(r.id)+"'>✕</button></div>").join(""):"<div style='color:var(--sub);font-size:13px'>이번 달 내역이 없어요</div>"};
+ $("bizRows").innerHTML=sub("사업비");$("etcRows").innerHTML=sub("기타지출");
+ {const y=cur.getFullYear(),mo=cur.getMonth(),nd=new Date(y,mo+1,0).getDate(),td=today(),day={};
+  const k=n=>key+"-"+String(n).padStart(2,"0"), sh=v=>v>=1e4?(Math.round(v/1e3)/10)+"만":v.toLocaleString("ko-KR");
+  rs.forEach(r=>{const o=day[r.date]=day[r.date]||{i:0,e:0,fi:0,fe:0};r.amount>0?o.i+=r.amount:o.e-=r.amount});
+  const have=new Set(rows.map(r=>r.id));
+  fixList.forEach(f=>{for(let n=1;n<=nd;n++){const ds=k(n);if(ds<=td||ds<f.start)continue;if(f.freq==="m"&&n!==Math.min(f.day,nd))continue;if(have.has("fx_"+f.id+"_"+ds))continue;
+   const o=day[ds]=day[ds]||{i:0,e:0,fi:0,fe:0};f.amount>0?o.fi+=f.amount:o.fe-=f.amount}});
+  let h="일월화수목금토".split("").map(w=>"<div class='h'>"+w+"</div>").join("")+"<div></div>".repeat(new Date(y,mo,1).getDay());
+  for(let n=1;n<=nd;n++){const ds=k(n),o=day[ds]||{};h+="<div class='d"+(ds===td?" t":"")+"' data-ds='"+ds+"' style='cursor:pointer'><div class='n'>"+n+"</div>"+(o.i?"<div class='p'>+"+sh(o.i)+"</div>":"")+(o.fi?"<div class='p f'>+"+sh(o.fi)+"</div>":"")+(o.e?"<div class='m'>-"+sh(o.e)+"</div>":"")+(o.fe?"<div class='m f'>-"+sh(o.fe)+"</div>":"")+"</div>"}
+  $("cal").innerHTML=h;
+  const det=ds=>{const l=rs.filter(r=>r.date===ds), fx=fixList.filter(f=>ds>td&&ds>=f.start&&(f.freq==="d"||+ds.slice(8)===Math.min(f.day,nd))&&!have.has("fx_"+f.id+"_"+ds));
+   const li=l.map(r=>"<div class='row'><span>"+(r.fixed?"📌 ":"")+esc(r.memo)+" <small style='color:var(--sub)'>"+esc(ALIAS[r.cat]||r.cat)+"</small></span><b class='"+(r.amount>0?"plus":"warn")+"'>"+(r.amount>0?"+":"-")+won(Math.abs(r.amount))+"</b></div>").join("")
+    +fx.map(f=>"<div class='row' style='opacity:.55'><span>📌 "+esc(f.memo)+" <small>예정 · "+esc(f.cat)+"</small></span><b class='"+(f.amount>0?"plus":"warn")+"'>"+(f.amount>0?"+":"-")+won(Math.abs(f.amount))+"</b></div>").join("");
+   $("calDet").innerHTML="<div style='border-top:1px solid var(--line);padding-top:6px'><b>"+(+ds.slice(5,7))+"월 "+(+ds.slice(8))+"일 내역</b>"+(li||"<div style='color:var(--sub);font-size:13px'>이 날은 내역이 없어요</div>")+"</div>";window._calSel=ds};
+  document.querySelectorAll("#cal .d").forEach(c=>c.onclick=()=>det(c.dataset.ds));
+  if(window._calSel&&window._calSel.startsWith(key))det(window._calSel);else $("calDet").innerHTML=""}
+ $("tot").innerHTML="<span class='"+(net<0?"warn":"plus")+"'>"+won(net)+"</span>";
+ $("totSub").textContent="수입 "+won(bi+job)+" − 지출 "+won(liv+biz+etc);
+ document.querySelectorAll(".mv button").forEach(b=>b.onclick=()=>b.classList.contains("dc")?delCat(b.dataset.k,+b.dataset.i,b):move(b.dataset.k,+b.dataset.i,+b.dataset.d));
+ bindDel($("expRows"));bindDel($("bizRows"));bindDel($("etcRows"));
+ renderList();
+}
+$("qInput").oninput=renderList;
+$("qInput").onkeydown=e=>{if(e.key==="Escape"&&$("qInput").value){$("qInput").value="";renderList()}};
+$("qClear").onclick=()=>{$("qInput").value="";renderList();$("qInput").focus()};
+render();
+$("gSync").onclick=async()=>{
+ $("gSync").disabled=true;$("msg").textContent="🔄 최신 가계부 내역 동기화 중…";
+ try{
+  if(_cloudDb){
+   await _cloudDb.pullNow();
+   $("msg").textContent="🔄 동기화 완료 ✓";
+  }else if(_localDb){
+   const r=await fetch("/api/ledger/cloud-sync",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+   const j=await r.json();
+   if(!r.ok||!j.ok) throw new Error(j.error||"동기화 실패");
+   if(j.state) _localDb.refreshFromState(j.state);
+   $("msg").textContent="🔄 동기화 완료 (가져옴 "+(j.pulled||0)+" · 보냄 "+(j.pushed||0)+") ✓";
+  }
+ }catch(e){$("msg").textContent="동기화 보류: "+e.message}
+ $("gSync").disabled=false;
+};
+(async()=>{
+ const t=setTimeout(()=>{$("msg").textContent="저장소 연결이 늦어요. 새로고침해 주세요"},10000);
+ try{const db=await openDb();
+  if(!db){clearTimeout(t);$("msg").textContent="기기 연결 후 사용할 수 있어요";return}
+  if(!db.isLocal&&!db.isCloudGist)$("gSync").style.display="none";
+  col=db.collection("ledger");
+  setCol=db.collection("settings");
+  setCol.onSnapshot(snap=>{const d=(snap.docs||[]).find(x=>x.id==="cats");applyCats(d?d.data():{});const fx=(snap.docs||[]).find(x=>x.id==="fixed");fixList=fx?(fx.data().list||[]):[];fixLoaded=true;renderFixed();render();syncFixed()},e=>console.log("[가계부] 카테고리 불러오기 실패",e&&e.message));
+  col.onSnapshot(snap=>{clearTimeout(t);rows=(snap.docs||[]).map(d=>Object.assign({id:d.id},d.data()));if(!rowsLoaded){rowsLoaded=true;$("msg").textContent="";syncFixed()}render()},
+   e=>{clearTimeout(t);$("msg").textContent="불러오기 실패: "+e.message});
+ }catch(e){clearTimeout(t);$("msg").textContent="연결 실패"}
+})();
+// ---- 잠금 (비밀번호는 솔트를 친 해시로만 저장) ----
+(()=>{let lk=null,gCol=null,first=true,idle=null;const te=new TextEncoder();
+ const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))), ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ async function hash(p,salt){const k=await crypto.subtle.importKey("raw",te.encode(p),"PBKDF2",false,["deriveBits"]);return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},k,256))}
+ function showPair(){
+  $("gate").style.display="flex";$("gH").textContent="📱 휴대폰 가계부 최초 1회 연결";
+  $("lockBox").style.display="none";$("pairBox").style.display="block";
+  $("gNote").textContent="PC 안내창의 QR코드를 찍거나 연결 코드를 붙여넣어 주세요 (최초 1회만 하면 자동 유지됩니다)";
+  $("pBtn").onclick=()=>{const p=parsePairToken($("pCode").value);if(!p){$("gNote").textContent="연결 코드 형식이 올바르지 않아요";return}localStorage.setItem(PAIR_KEY,JSON.stringify(p));location.reload()};
+ }
+ function show(){$("gate").style.display="flex";$("pairBox").style.display="none";$("lockBox").style.display="block";$("g1").value="";$("g2").value="";const f=!lk;$("gH").textContent=f?"🔒 가계부 비밀번호 만들기":"🔒 가계부 잠금";
+  $("g2").style.display=f?"block":"none";$("gBtn").textContent=f?"만들기":"열기";$("gNote").textContent=f?"가계부를 열 때마다 넣을 비밀번호예요 (4자 이상)":"";$("g1").focus()}
+ function poke(){clearTimeout(idle);if($("gate").style.display==="none")idle=setTimeout(show,10*60000)}
+ ["click","keydown","touchstart"].forEach(e=>document.addEventListener(e,poke,{passive:true}));
+ async function go(){const p=$("g1").value;if(!p){$("gNote").textContent="비밀번호를 넣어 주세요";return}
+  if(!lk){if(p.length<4){$("gNote").textContent="4자 이상으로 만들어 주세요";return}if(p!==$("g2").value){$("gNote").textContent="두 번 입력한 비밀번호가 달라요";return}
+   const salt=crypto.getRandomValues(new Uint8Array(16));lk={salt:b64(salt),h:await hash(p,salt)};try{await gCol.doc("lock").set(lk)}catch(e){$("gNote").textContent="저장 실패: "+e.message;lk=null;return}}
+  else if(await hash(p,ub(lk.salt))!==lk.h){$("gNote").textContent="비밀번호가 틀렸어요";return}
+  $("gate").style.display="none";poke()}
+ $("gBtn").onclick=go;$("g1").onkeydown=$("g2").onkeydown=e=>{if(e.key==="Enter")go()};$("gLock").onclick=e=>{e.stopPropagation();clearTimeout(idle);show()};
+ (async()=>{try{const db=await openDb();if(!db){showPair();return}
+  gCol=db.collection("settings");gCol.onSnapshot(s=>{const d=(s.docs||[]).find(x=>x.id==="lock");lk=d?d.data():null;if(first){first=false;show()}},e=>{$("gNote").textContent="불러오기 실패: "+(e&&e.message||"")})}
+  catch(e){$("gNote").textContent="연결 실패"}})()})();
+</script></body></html>
