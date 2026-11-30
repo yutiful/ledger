@@ -132,20 +132,32 @@ let _dbPromise=null, _localDb=null, _cloudDb=null;
 const PAIR_KEY="agy_ledger_pair_v1";
 function parsePairToken(raw){
  const s=String(raw||"").trim();
- const idx=s.indexOf("pair=");
- const tok=(idx>=0?s.slice(idx+5):s).split("&")[0].trim();
+ const mP=s.match(/(?:[#?&]|^)(?:p|pair)=([A-Za-z0-9_-]+)/);
+ const tok=(mP?mP[1]:s.split("&")[0]).trim();
  if(!tok) return null;
  try{
   const b64=tok.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((tok.length+3)%4);
-  const o=JSON.parse(atob(b64));
-  if(o&&o.g&&o.t&&o.k) return {g:String(o.g),t:String(o.t),k:String(o.k)};
+  const bin=atob(b64);
+  if(bin.charCodeAt(0)===123){
+   const o=JSON.parse(bin);
+   if(o&&o.g&&o.t&&o.k) return {g:String(o.g),t:String(o.t),k:String(o.k)};
+  }else if(bin.length>49&&bin.charCodeAt(0)===1){
+   let gHex="";for(let i=1;i<17;i++)gHex+=bin.charCodeAt(i).toString(16).padStart(2,"0");
+   const kBytes=new Uint8Array(32);for(let i=0;i<32;i++)kBytes[i]=bin.charCodeAt(17+i);
+   let kStr="";for(let i=0;i<32;i++)kStr+=String.fromCharCode(kBytes[i]);
+   const tStr=bin.slice(49);
+   if(gHex&&tStr) return {g:gHex,t:tStr,k:btoa(kStr)};
+  }
  }catch(e){}
  return null;
 }
-if(location.hash&&location.hash.includes("pair=")){
- const p=parsePairToken(location.hash);
- if(p){try{localStorage.setItem(PAIR_KEY,JSON.stringify(p))}catch(e){}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
-}
+(function(){
+ const src=(location.hash&&/(?:p|pair)=/.test(location.hash))?location.hash:((location.search&&/(?:p|pair)=/.test(location.search))?location.search:"");
+ if(src){
+  const p=parsePairToken(src);
+  if(p){try{localStorage.setItem(PAIR_KEY,JSON.stringify(p))}catch(e){}}
+ }
+})();
 function u8ToB64(u){let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
 function b64ToU8(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
 function createCloudGistDb(pair){
