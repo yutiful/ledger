@@ -1,15 +1,18 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="지현 가계부">
 <meta name="application-name" content="지현 가계부">
 <title>지현 가계부</title>
-<link rel="icon" type="image/png" sizes="64x64" href="https://yutiful.github.io/ledger/favicon.png?v=4">
-<link rel="apple-touch-icon" sizes="180x180" href="https://yutiful.github.io/ledger/apple-touch-icon.png?v=4">
-<link rel="apple-touch-icon-precomposed" sizes="180x180" href="https://yutiful.github.io/ledger/apple-touch-icon.png?v=4">
-<link rel="manifest" href="https://yutiful.github.io/ledger/manifest.json?v=4">
+<link rel="icon" type="image/png" sizes="64x64" href="https://yutiful.github.io/ledger/favicon.png?v=5">
+<link rel="apple-touch-icon" sizes="180x180" href="https://yutiful.github.io/ledger/apple-touch-icon.png?v=5">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="https://yutiful.github.io/ledger/apple-touch-icon.png?v=5">
+<link rel="manifest" href="https://yutiful.github.io/ledger/manifest.json?v=5">
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--sub:#6b7280;--line:#e5e7eb;--acc:#2563eb;--red:#dc2626;--grn:#16a34a}
 @media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1b1e25;--ink:#eef0f4;--sub:#9aa1ad;--line:#2b2f38}}
@@ -880,9 +883,30 @@ $("qInput").oninput=renderList;
 $("qInput").onkeydown=e=>{if(e.key==="Escape"&&$("qInput").value){$("qInput").value="";renderList()}};
 $("qClear").onclick=()=>{$("qInput").value="";renderList();$("qInput").focus()};
 render();
-$("gSync").onclick=async()=>{
- $("gSync").disabled=true;$("msg").textContent="🔄 최신 가계부 내역 동기화 중…";
+const APP_VER="20261201_v5";
+async function checkRemoteUiUpdate(){
+ if(location.hostname==="127.0.0.1"||location.hostname==="localhost") return false;
  try{
+  const r=await fetch("./version.json?_t="+Date.now(),{cache:"no-store"});
+  if(!r.ok) return false;
+  const j=await r.json();
+  if(j&&j.v&&j.v!==APP_VER){
+   await fetch("./?_t="+Date.now(),{cache:"reload"}).catch(()=>{});
+   const u=new URL(location.href);
+   u.searchParams.set("v",j.v);
+   location.replace(u.toString());
+   return true;
+  }
+ }catch(e){}
+ return false;
+}
+checkRemoteUiUpdate();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkRemoteUiUpdate()});
+
+$("gSync").onclick=async()=>{
+ $("gSync").disabled=true;$("msg").textContent="🔄 최신 가계부 내역 및 화면 동기화 중…";
+ try{
+  if(await checkRemoteUiUpdate()) return;
   if(_cloudDb){
    await _cloudDb.pullNow();
    $("msg").textContent="🔄 동기화 완료 ✓";
