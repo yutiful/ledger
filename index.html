@@ -53,9 +53,9 @@ input,select,button{font:inherit;padding:11px;border:1px solid var(--line);borde
 .acct-row:first-child{border-top:0}
 .acct-name{font-weight:600;display:flex;align-items:center;gap:6px;flex:1;min-width:0}
 .acct-bal{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.acct-edit-box{display:flex;gap:6px;margin-top:6px;padding:8px;background:rgba(37,99,235,.06);border-radius:10px;align-items:center}
-.acct-edit-box input{padding:8px 10px;font-size:15px}
-.acct-edit-box button{width:auto;padding:8px 12px;white-space:nowrap;font-size:13px}
+.acct-edit-box{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;padding:8px;background:rgba(37,99,235,.06);border-radius:10px;align-items:center}
+.acct-edit-box input{padding:8px 10px;font-size:15px;flex:1 1 130px;min-width:0}
+.acct-edit-box button{width:auto;padding:8px 14px;white-space:nowrap;font-size:13px}
 .badge-acct{display:inline-block;font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(37,99,235,.1);color:var(--acc);font-weight:600;margin-left:4px}
 .list-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
 .list-head h2{margin:0}
@@ -152,7 +152,7 @@ mark.hl{background:#fef08a;color:#111827;padding:0 2px;border-radius:3px}
 
 <div class="card exp" id="livDetCard" data-cid="livDetCard"><h2><span id="livDetHeadTxt">🧾 생활비 상세 내역</span></h2><div class="big" id="expSum"></div><div id="expRows" style="max-height:320px;overflow:auto"></div></div>
 
-<div class="card exp" id="genSumCard" data-cid="genSumCard"><h2><span>🧾 일반 지출 합계 (사업비·기타지출)</span></h2><div style="color:var(--sub);font-size:13px;margin-bottom:2px">총 합계금액</div><div class="big" id="genSum"></div></div>
+<div class="card exp fxE" id="genSumCard" data-cid="genSumCard"><h2><span>🧾 일반 지출 합계 (사업비·기타지출)</span></h2><div style="color:var(--sub);font-size:13px;margin-bottom:2px">총 합계금액</div><div class="big warn" id="genSum"></div></div>
 
 <div class="card exp" id="bizExpCard" data-cid="bizExpCard"><h2><span>🧾 사업비 지출 (생활비와 별도)</span></h2><div class="big" id="biz"></div><div id="bizNet" style="color:var(--sub)"></div><div id="bizRows" style="max-height:240px;overflow:auto"></div></div>
 
@@ -423,15 +423,15 @@ function parseBal(s){
  return neg?-v:v;
 }
 
-/* ---- 통장별 잔액 (토스뱅크 · 카카오뱅크 비상금) ---- */
-function ensureDefaultAccounts(list){
- const arr=Array.isArray(list)?list.map(x=>Object.assign({},x)):[];
- for(const def of DEFAULT_ACCTS){
-  if(!arr.some(a=>a.id===def.id||a.name===def.name)){
-   arr.push(Object.assign({},def));
-  }
- }
- return arr;
+/* ---- 통장별 잔액 (이름 수정 · 잔액 수정 · 전체 통장 삭제 가능) ---- */
+function pickAcctIcon(nm,fallback){
+ const s=String(nm||"");
+ if(/카카오|카뱅/.test(s)) return "💛";
+ if(/토스/.test(s)) return "💙";
+ if(/국민|kb/i.test(s)) return "🤎";
+ if(/하나|농협|케이뱅크/.test(s)) return "💚";
+ if(/우리|신한|기업/.test(s)) return "🩵";
+ return fallback||"🏦";
 }
 function calcAcctBal(a){
  const base=Number(a.baseAmount||0), bts=Number(a.baseTs||0), td=today();
@@ -454,7 +454,7 @@ function acctNameById(id){
  return a?((a.icon||"🏦")+" "+a.name):"";
 }
 async function saveAccounts(nextList){
- acctList=ensureDefaultAccounts(nextList);
+ acctList=Array.isArray(nextList)?nextList.map(x=>Object.assign({},x)):[];
  fillAcctSelect();
  renderAccounts();
  renderList();
@@ -463,23 +463,29 @@ async function saveAccounts(nextList){
 function renderAccounts(){
  const box=$("acctRows"); if(!box)return;
  let tot=0;
+ if(!acctList.length){
+  box.innerHTML="<div style='color:var(--sub);font-size:13px;padding:4px 0'>등록된 통장이 없어요 (우측 상단 «➕ 통장 추가»로 등록해 보세요)</div>";
+  $("acctTotal").textContent="0원";
+  $("acctTotal").className="big plus";
+  return;
+ }
  box.innerHTML=acctList.map(a=>{
   const bal=calcAcctBal(a); tot+=bal;
   const isEd=(editingAcctId===a.id);
-  const canDel=!DEFAULT_ACCTS.some(d=>d.id===a.id);
   return "<div class='acct-row'>"+
    "<div style='flex:1;min-width:0'>"+
     "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px'>"+
-     "<span class='acct-name'><span>"+esc(a.icon||"🏦")+"</span><span>"+esc(a.name)+"</span></span>"+
-     "<span style='display:inline-flex;align-items:center;gap:6px'>"+
+     "<span class='acct-name acct-edit-trigger' data-id='"+esc(a.id)+"' style='cursor:pointer' title='클릭하여 통장 이름·잔액 수정'><span>"+esc(a.icon||"🏦")+"</span><span>"+esc(a.name)+"</span></span>"+
+     "<span style='display:inline-flex;align-items:center;gap:5px;flex-shrink:0'>"+
       "<span class='acct-bal "+(bal<0?"warn":"")+"'>"+won(bal)+"</span>"+
-      "<button type='button' class='acct-btn acct-edit-btn' data-id='"+esc(a.id)+"'>"+(isEd?"닫기":"잔액 수정")+"</button>"+
-      (canDel?"<button type='button' class='acct-btn acct-del-btn' data-id='"+esc(a.id)+"'>삭제</button>":"")+
+      "<button type='button' class='acct-btn acct-edit-btn' data-id='"+esc(a.id)+"'>"+(isEd?"닫기":"수정")+"</button>"+
+      "<button type='button' class='acct-btn acct-del-btn' data-id='"+esc(a.id)+"'>삭제</button>"+
      "</span>"+
     "</div>"+
     (isEd?
      "<div class='acct-edit-box'>"+
-      "<input id='acctIn_"+esc(a.id)+"' inputmode='decimal' placeholder='현재 통장 잔액 (예: 185만, 0)' value='"+String(bal)+"'>"+
+      "<input id='acctNm_"+esc(a.id)+"' placeholder='통장 이름' value='"+esc(a.name)+"'>"+
+      "<input id='acctIn_"+esc(a.id)+"' inputmode='decimal' placeholder='현재 잔액 (예: 185만, 0)' value='"+String(bal)+"'>"+
       "<button type='button' class='go acct-save-btn' data-id='"+esc(a.id)+"'>저장</button>"+
      "</div>":"")+
    "</div>"+
@@ -488,39 +494,44 @@ function renderAccounts(){
  $("acctTotal").textContent=won(tot);
  $("acctTotal").className="big "+(tot<0?"warn":"plus");
  if(editingAcctId){
-  const inp=$("acctIn_"+editingAcctId);
-  if(inp){inp.onkeydown=e=>{if(e.key==="Enter"){const sb=box.querySelector(".acct-save-btn[data-id='"+editingAcctId+"']");if(sb)sb.click()}}}
+  const nmInp=$("acctNm_"+editingAcctId), balInp=$("acctIn_"+editingAcctId);
+  const onEnt=e=>{if(e.key==="Enter"){const sb=box.querySelector(".acct-save-btn[data-id='"+editingAcctId+"']");if(sb)sb.click()}};
+  if(nmInp) nmInp.onkeydown=onEnt;
+  if(balInp) balInp.onkeydown=onEnt;
  }
 }
 $("acctRows").addEventListener("click",async e=>{
- const eb=e.target.closest(".acct-edit-btn");
+ const eb=e.target.closest(".acct-edit-btn,.acct-edit-trigger");
  if(eb){
   const id=eb.dataset.id;
   editingAcctId=(editingAcctId===id)?null:id;
   renderAccounts();
-  if(editingAcctId){const inp=$("acctIn_"+editingAcctId);if(inp){inp.focus();inp.select()}}
+  if(editingAcctId){const inp=$("acctNm_"+editingAcctId);if(inp){inp.focus();inp.select()}}
   return;
  }
  const sb=e.target.closest(".acct-save-btn");
  if(sb){
-  const id=sb.dataset.id, inp=$("acctIn_"+id);
-  const v=parseBal(inp?inp.value:"");
-  if(v===null){$("msg").textContent="올바른 잔액 숫자를 입력해 주세요 (예: 150만, 2350000, 0)";return}
+  const id=sb.dataset.id, nmInp=$("acctNm_"+id), balInp=$("acctIn_"+id);
+  const nm=(nmInp?nmInp.value:"").trim();
+  if(!nm){$("msg").textContent="통장 이름을 입력해 주세요";if(nmInp)nmInp.focus();return}
+  const v=parseBal(balInp?balInp.value:"");
+  if(v===null){$("msg").textContent="올바른 잔액 숫자를 입력해 주세요 (예: 150만, 2350000, 0)";if(balInp)balInp.focus();return}
   editingAcctId=null;
-  const next=acctList.map(a=>a.id===id?Object.assign({},a,{baseAmount:v,baseTs:Date.now()}):a);
+  const next=acctList.map(a=>a.id===id?Object.assign({},a,{name:nm,icon:pickAcctIcon(nm,a.icon),baseAmount:v,baseTs:Date.now()}):a);
   try{
    await saveAccounts(next);
-   $("msg").textContent="🏦 통장 잔액을 "+won(v)+"으로 저장했어요 ✓";
-  }catch(err){$("msg").textContent="잔액 저장 실패: "+err.message}
+   $("msg").textContent="🏦 «"+nm+"» ("+won(v)+") 수정 완료 ✓";
+  }catch(err){$("msg").textContent="통장 수정 실패: "+err.message}
   return;
  }
  const db=e.target.closest(".acct-del-btn");
  if(db){
   if(!confirmDel(db,"삭제"))return;
   const id=db.dataset.id;
+  if(editingAcctId===id) editingAcctId=null;
   try{
    await saveAccounts(acctList.filter(a=>a.id!==id));
-   $("msg").textContent="통장을 삭제했어요";
+   $("msg").textContent="🏦 통장을 삭제했어요 ✓";
   }catch(err){$("msg").textContent="통장 삭제 실패: "+err.message}
  }
 });
@@ -533,7 +544,7 @@ $("btnSaveNewAcct").onclick=async()=>{
  const nm=$("newAcctName").value.trim();
  if(!nm){$("msg").textContent="추가할 통장 이름을 입력해 주세요";return}
  const v=parseBal($("newAcctBal").value||"0");
- const nv={id:"ac_"+Date.now().toString(36),name:nm,icon:"🏦",baseAmount:v===null?0:v,baseTs:Date.now()};
+ const nv={id:"ac_"+Date.now().toString(36),name:nm,icon:pickAcctIcon(nm,"🏦"),baseAmount:v===null?0:v,baseTs:Date.now()};
  $("newAcctName").value="";$("newAcctBal").value="";$("acctAddBox").style.display="none";
  try{await saveAccounts(acctList.concat([nv]));$("msg").textContent="🏦 «"+nm+"» 통장을 추가했어요 ✓"}
  catch(err){$("msg").textContent="통장 추가 실패: "+err.message}
@@ -929,7 +940,7 @@ $("qInput").oninput=renderList;
 $("qInput").onkeydown=e=>{if(e.key==="Escape"&&$("qInput").value){$("qInput").value="";renderList()}};
 $("qClear").onclick=()=>{$("qInput").value="";renderList();$("qInput").focus()};
 render();
-const APP_VER="20261201_v10";
+const APP_VER="20261202_v11";
 /* ---- 항목 칸(카드) 자유 이동 (▲ / ▼ 버튼 + 마우스·터치 드래그 ⠿ + PC·모바일 동기화) ---- */
 let layoutDoc={}, _draggingCard=false;
 const CARD_LS_KEY="agy_main_card_order_v1";
@@ -1069,7 +1080,7 @@ $("gSync").onclick=async()=>{
    const ly=docs.find(x=>x.id==="layout");
    if(ly&&ly.data()){layoutDoc=ly.data();if(Array.isArray(layoutDoc.mainCards)){applyCardOrder(layoutDoc.mainCards);try{localStorage.setItem(CARD_LS_KEY,JSON.stringify(layoutDoc.mainCards))}catch(e){}}}
    const ac=docs.find(x=>x.id==="accounts");
-   acctList=ensureDefaultAccounts(ac?(ac.data().list||[]):[]);
+   acctList=ac?(Array.isArray(ac.data().list)?ac.data().list.map(x=>Object.assign({},x)):[]):DEFAULT_ACCTS.map(a=>Object.assign({},a));
    fillAcctSelect();
    const d=docs.find(x=>x.id==="cats");applyCats(d?d.data():{});
    const fx=docs.find(x=>x.id==="fixed");fixList=fx?(fx.data().list||[]):[];fixLoaded=true;
