@@ -74,8 +74,8 @@ mark.hl{background:#fef08a;color:#111827;padding:0 2px;border-radius:3px}
  .card{margin:0}
  #inCard{grid-column:1;grid-row:3/span 2;align-self:start}
  #calCard{grid-column:2/5;grid-row:3}
- #totCard{grid-column:2/3;grid-row:4}
- #acctCard{grid-column:3/5;grid-row:4}
+ #acctCard{grid-column:2/4;grid-row:4}
+ #totCard{grid-column:4/5;grid-row:4}
  .inc{border-top:4px solid var(--grn)} .exp{border-top:4px solid var(--red)}
  #listCard{grid-column:1/-1}
  #items{display:grid;grid-template-columns:repeat(3,1fr);column-gap:24px}
@@ -99,20 +99,6 @@ mark.hl{background:#fef08a;color:#111827;padding:0 2px;border-radius:3px}
 <h1><span><img src="https://yutiful.github.io/ledger/favicon.png?v=4" alt="" style="width:24px;height:24px;border-radius:6px;vertical-align:-5px;margin-right:5px">지현 가계부 <button type="button" id="gLock" style="width:auto;padding:4px 10px;font-size:13px;cursor:pointer">🔒</button> <button type="button" id="gSync" title="동기화 새로고침" style="width:auto;padding:4px 10px;font-size:13px;cursor:pointer">🔄</button></span><span class="mon"><button type="button" id="prev">‹</button><span id="mlabel"></span><button type="button" id="next">›</button></span></h1>
 <div id="msg">불러오는 중…</div>
 
-<div class="card acct-card" id="acctCard">
-  <h2><span>🏦 통장별 잔액</span><button type="button" class="acct-btn" id="btnAddAcctToggle" style="padding:2px 8px;font-size:12px">➕ 통장 추가</button></h2>
-  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
-    <span style="font-size:13px;color:var(--sub)">총 보유 잔액</span>
-    <div class="big plus" id="acctTotal">0원</div>
-  </div>
-  <div id="acctRows"></div>
-  <div id="acctAddBox" class="acct-edit-box" style="display:none">
-    <input id="newAcctName" placeholder="통장 이름 (예: 청약통장)" style="flex:1.2">
-    <input id="newAcctBal" inputmode="decimal" placeholder="현재 잔액 (예: 50만)" style="flex:1">
-    <button type="button" class="go" id="btnSaveNewAcct">추가</button>
-  </div>
-</div>
-
 <div class="card" id="inCard"><h2><span id="inTitle">➕ 입력</span></h2>
 <div class="seg"><button type="button" id="tExp" class="on">지출</button><button type="button" id="tInc">수익</button></div>
 <div class="g"><input id="fDate" type="date"><input id="fAmt" inputmode="decimal" placeholder="금액 (12000, 2.5만)"></div>
@@ -126,6 +112,20 @@ mark.hl{background:#fef08a;color:#111827;padding:0 2px;border-radius:3px}
 </div>
 
 <div class="card" id="calCard"><h2><span>📅 이번 달 달력 <small style="font-weight:400">(날짜를 누르면 내역 · 연한 글자 = 예정된 고정 항목)</small></span></h2><div id="cal"></div><div id="calDet" style="margin-top:8px"></div></div>
+
+<div class="card acct-card" id="acctCard">
+  <h2><span>🏦 통장별 잔액</span><button type="button" class="acct-btn" id="btnAddAcctToggle" style="padding:2px 8px;font-size:12px">➕ 통장 추가</button></h2>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+    <span style="font-size:13px;color:var(--sub)">총 보유 잔액</span>
+    <div class="big plus" id="acctTotal">0원</div>
+  </div>
+  <div id="acctRows"></div>
+  <div id="acctAddBox" class="acct-edit-box" style="display:none">
+    <input id="newAcctName" placeholder="통장 이름 (예: 청약통장)" style="flex:1.2">
+    <input id="newAcctBal" inputmode="decimal" placeholder="현재 잔액 (예: 50만)" style="flex:1">
+    <button type="button" class="go" id="btnSaveNewAcct">추가</button>
+  </div>
+</div>
 
 <div class="card" id="totCard"><h2><span>📊 이번 달 전체</span></h2><div class="big" id="tot"></div><div id="totSub" style="color:var(--sub)"></div></div>
 
@@ -850,7 +850,7 @@ function render(){
  $("bizIncTop").textContent=won(bi);
  $("bRows").innerHTML=BIZ.map((c,i)=>"<div class='row'><span>"+esc(c)+"</span><b class='plus'>"+won(s[c]||0)+"</b>"+mvBtns("b",i)+"</div>").join("")+"<div class='row' style='border-top:1px solid var(--line);margin-top:4px;padding-top:6px'><b>합계</b><b class='plus'>"+won(bi)+"</b></div>";
  $("job").textContent=won(job);
- $("jobRows").innerHTML=OTH.map(c=>"<div class='row'><span>"+esc(c)+"</span><b class='plus'>"+won(s[c]||0)+"</b></div>").join("")+"<div class='row' style='border-top:1px solid var(--line);margin-top:4px;padding-top:6px'><b>합계</b><b class='plus'>"+won(job)+"</b></div>";
+ $("jobRows").innerHTML=OTH.map(c=>"<div class='row'><span>"+esc(c)+"</span><b class='plus'>"+won(s[c]||0)+"</b></div>").join("");
  $("biz").textContent=won(biz);$("bizNet").textContent="사업 순이익(사업 수익 − 사업비) "+won(bi-biz);
  const ex=rs.filter(r=>r.amount<0), isL=r=>!SEP.includes(ALIAS[r.cat]||r.cat), lx=ex.filter(isL), gx=ex.filter(r=>!isL(r));
  $("expSum").textContent=won(lx.reduce((t,r)=>t-r.amount,0));$("genSum").textContent=won(gx.reduce((t,r)=>t-r.amount,0));
@@ -883,7 +883,7 @@ $("qInput").oninput=renderList;
 $("qInput").onkeydown=e=>{if(e.key==="Escape"&&$("qInput").value){$("qInput").value="";renderList()}};
 $("qClear").onclick=()=>{$("qInput").value="";renderList();$("qInput").focus()};
 render();
-const APP_VER="20261201_v5";
+const APP_VER="20261201_v6";
 async function checkRemoteUiUpdate(){
  if(location.hostname==="127.0.0.1"||location.hostname==="localhost") return false;
  try{
