@@ -319,17 +319,27 @@ function createCloudGistDb(pair){
 }
 function createLocalDb(){
  const mem={ledger:{},settings:{}}, subs={ledger:new Set(),settings:new Set()};
- let loaded=false, loadPromise=null, bootHtmlMtime=0;
+ let loaded=false, loadPromise=null, bootHtmlMtime=0, lastUpdatedAt=0;
  const clone=x=>JSON.parse(JSON.stringify(x));
  const snapFor=name=>({docs:Object.entries(mem[name]).map(([id,data])=>({id,data:()=>clone(data)}))});
  const emit=name=>{const sn=snapFor(name);subs[name].forEach(fn=>{try{fn(sn)}catch(e){console.error(e)}})};
  const applyState=st=>{
   if(st&&st.html_mtime){if(!bootHtmlMtime)bootHtmlMtime=st.html_mtime;else if(st.html_mtime>bootHtmlMtime+0.5){location.reload();return}}
+  if(st&&st.updated_at) lastUpdatedAt=st.updated_at;
   mem.ledger={}; (st.ledger||[]).forEach(r=>{if(r&&r.id){const c=clone(r);delete c.id;mem.ledger[r.id]=c}});
   mem.settings={}; Object.entries(st.settings||{}).forEach(([k,v])=>{if(v&&typeof v==="object")mem.settings[k]=clone(v)});
   loaded=true;
  };
- window.addEventListener("focus",()=>{if(bootHtmlMtime)fetch("/api/ledger/state").then(r=>r.ok?r.json():null).then(st=>{if(st&&st.html_mtime&&st.html_mtime>bootHtmlMtime+0.5)location.reload()}).catch(()=>{})});
+ const pollIfChanged=()=>{
+  fetch("/api/ledger/state").then(r=>r.ok?r.json():null).then(st=>{
+   if(!st)return;
+   if(bootHtmlMtime&&st.html_mtime&&st.html_mtime>bootHtmlMtime+0.5){location.reload();return}
+   if(loaded&&st.updated_at&&Math.abs(st.updated_at-lastUpdatedAt)>0.001){applyState(st);emit("settings");emit("ledger")}
+  }).catch(()=>{});
+ };
+ window.addEventListener("focus",pollIfChanged);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pollIfChanged()});
+ setInterval(()=>{if(document.visibilityState==="visible"&&loaded)pollIfChanged()},4000);
  const ensureLoaded=()=>{
   if(loaded) return Promise.resolve();
   if(!loadPromise) loadPromise=fetch("/api/ledger/state").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(st=>{applyState(st)}).catch(e=>{loadPromise=null;throw e});
@@ -883,7 +893,7 @@ $("qInput").oninput=renderList;
 $("qInput").onkeydown=e=>{if(e.key==="Escape"&&$("qInput").value){$("qInput").value="";renderList()}};
 $("qClear").onclick=()=>{$("qInput").value="";renderList();$("qInput").focus()};
 render();
-const APP_VER="20261201_v6";
+const APP_VER="20261201_v7";
 async function checkRemoteUiUpdate(){
  if(location.hostname==="127.0.0.1"||location.hostname==="localhost") return false;
  try{
