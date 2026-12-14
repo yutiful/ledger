@@ -177,7 +177,7 @@ mark.hl{background:#fef08a;color:#111827;padding:0 2px;border-radius:3px}
 <div class="card exp fxE" id="fixExpCard" data-cid="fixExpCard"><h2><span>📌 매달 고정 지출 (사업비·기타)</span></h2><div class="big warn" id="fixExpSum"></div><div id="fixExpRows"></div></div>
 
 <div class="card exp fxE" id="fixLivExpCard" data-cid="fixLivExpCard">
-  <h2><span>📌 매달 생활비 고정지출</span><span class="h2-right" style="display:inline-flex;align-items:center;gap:6px"><button type="button" class="acct-btn" id="btnAddLivFixToggle" style="padding:2px 8px;font-size:12px">➕ 추가</button></span></h2>
+  <h2><span>📌 매달 고정 생활비 (내 통장 출금 · 예산 별도)</span><span class="h2-right" style="display:inline-flex;align-items:center;gap:6px"><button type="button" class="acct-btn" id="btnAddLivFixToggle" style="padding:2px 8px;font-size:12px">➕ 추가</button></span></h2>
   <div class="big warn" id="fixLivExpSum">0원</div>
   <div id="livFixAddBox" class="acct-edit-box" style="display:none;margin:6px 0 8px">
     <input id="newLivFixMemo" placeholder="내용 (예: 지유 어린이집, 우유배달)" style="flex:1.4 1 140px">
@@ -211,7 +211,7 @@ mark.hl{background:#fef08a;color:#111827;padding:0 2px;border-radius:3px}
 <div class="card" id="listCard" data-cid="listCard"><div class="list-head"><h2 style="width:100%"><span>📋 이번 달 내역 <small id="qStat" style="font-weight:400;color:var(--sub);margin-left:6px"></small></span></h2><div class="qbox"><input id="qInput" type="text" placeholder="🔍 내역 검색 (단어 일부·카테고리·날짜·금액)" autocomplete="off"><button id="qClear" type="button" title="검색어 지우기" style="display:none">✕</button></div></div><div id="items"></div></div>
 </main>
 <script>
-const DEFAULT_BUDGET=1000000, BASE_BIZ=["유튜브 수익","네이버클립 수익","쿠팡 수익","공구 수익"]; const OTH=["생활비","알바비"]; let BIZ=BASE_BIZ.slice(), INC=BIZ.concat(OTH), customInc=[], customExp=[], livCustomBudget=0, setCol=null; const BASE_LIV=["식비","영양제","생필품","기타"]; const SEP=["사업비","기타지출"]; let LIV=BASE_LIV.slice(), EXP=LIV.concat(SEP);
+const DEFAULT_BUDGET=1000000, BASE_BIZ=["유튜브 수익","네이버클립 수익","쿠팡 수익","공구 수익"]; const OTH=["생활비","알바비"]; let BIZ=BASE_BIZ.slice(), INC=BIZ.concat(OTH), customInc=[], customExp=[], livCustomBudget=0, livBudgetSchedule=[], setCol=null; const BASE_LIV=["식비","영양제","생필품","기타"]; const SEP=["사업비","기타지출"]; let LIV=BASE_LIV.slice(), EXP=LIV.concat(SEP);
 const DEFAULT_ACCTS=[
  {id:"toss",name:"토스뱅크",icon:"💙",baseAmount:0,baseTs:0},
  {id:"kakao_emg",name:"카카오뱅크",icon:"💛",baseAmount:0,baseTs:0}
@@ -1198,6 +1198,11 @@ function renderList(){
  $("items").querySelectorAll(".it .m").forEach(m=>{m.style.cursor="pointer";m.onclick=()=>startEdit(m.dataset.id)});
  bindDel($("items"));
 }
+function getScheduledLivBaseBudget(ymKey){
+ const list=(Array.isArray(livBudgetSchedule)?livBudgetSchedule:[]).filter(x=>x&&x.from&&Number(x.amount)>0&&(!ymKey||String(x.from)<=ymKey)).sort((a,b)=>String(a.from).localeCompare(String(b.from)));
+ if(list.length) return Number(list[list.length-1].amount);
+ return livCustomBudget>0?livCustomBudget:0;
+}
 function getLivingBudgetParts(ymKey){
  const tdYm=today().slice(0,7);
  const livIncRows=rows.filter(r=>Number(r.amount)>0&&r.cat==="생활비"&&(!ymKey||(r.date&&r.date.startsWith(ymKey))));
@@ -1210,7 +1215,8 @@ function getLivingBudgetParts(ymKey){
   if(baseFixRows.length>0) return {base:baseFixSum,extra,total:mSum,extraCount:extraRows.length};
   return {base:mSum,extra:0,total:mSum,extraCount:0};
  }
- const base=livCustomBudget>0?livCustomBudget:(baseFixRows.length>0?baseFixSum:(fxLiv>0?fxLiv:DEFAULT_BUDGET));
+ const schedBase=getScheduledLivBaseBudget(ymKey);
+ const base=schedBase>0?schedBase:(baseFixRows.length>0?baseFixSum:(fxLiv>0?fxLiv:DEFAULT_BUDGET));
  return {base,extra,total:base+extra,extraCount:extraRows.length};
 }
 function getMonthLivingBudget(sMap,ymKey){
@@ -1273,7 +1279,7 @@ function renderLivCumulative(curKey){
   if(ds.length<7) return;
   const ym=ds.slice(0,7);
   if(ym<LIV_CUM_START_YM||ym>tdYm) return;
-  if(r.amount<0&&!SEP.includes(ALIAS[r.cat]||r.cat)){
+  if(r.amount<0&&!SEP.includes(ALIAS[r.cat]||r.cat)&&!isFixedExpenseRow(r)){
    ymSet.add(ym);
    spentByYm[ym]=(spentByYm[ym]||0)+Math.abs(r.amount||0);
   }else if(r.amount>0&&r.cat==="생활비"){
@@ -1322,12 +1328,15 @@ function render(){
  const ex=rs.filter(r=>r.amount<0), isL=r=>!SEP.includes(ALIAS[r.cat]||r.cat), lx=ex.filter(isL), gx=ex.filter(r=>!isL(r));
  const lxVis=lx.filter(r=>!isFixedExpenseRow(r)), lxFix=lx.filter(isFixedExpenseRow);
  const lxVisSum=lxVis.reduce((t,r)=>t-r.amount,0), lxFixSum=lxFix.reduce((t,r)=>t-r.amount,0);
- const liv=LIV.reduce((t,c)=>t+(s[c]||0),0), left=budget-liv, pct=Math.min(100,budget>0?liv*100/budget:0);
+ const sVar={};lxVis.forEach(r=>{const c=normCat(r.cat,r.amount);sVar[c]=(sVar[c]||0)+Math.abs(r.amount)});
+ const liv=LIV.reduce((t,c)=>t+(s[c]||0),0), left=budget-lxVisSum, pct=Math.min(100,budget>0?lxVisSum*100/budget:0);
  $("lLeft").innerHTML=left>=0?"남은 돈 "+won(left):"<span class='warn'>⚠ "+won(-left)+" 초과</span>";
  $("lBar").style.width=pct+"%";$("lBar").style.background=pct>=100?"var(--red)":pct>=80?"#f59e0b":"var(--acc)";
- $("lRows").innerHTML=LIV.map((c,i)=>"<div class='row'><span>"+esc(c)+"</span><b>"+won(s[c]||0)+"</b>"+mvBtns("l",i)+"</div>").join("")
+ $("lRows").innerHTML=LIV.map((c,i)=>"<div class='row'><span>"+esc(c)+"</span><b>"+won(sVar[c]||0)+"</b>"+mvBtns("l",i)+"</div>").join("")
   +(bp.extra>0?"<div class='row' style='color:var(--grn);font-size:12.5px;border-top:1px dashed var(--line);margin-top:4px;padding-top:5px'><span>💰 생활비 예산 (기본 "+fmtLivMan(bp.base)+" + 추가 "+won(bp.extra)+")</span><b>"+won(budget)+"</b></div>":"")
-  +"<div class='row' style='border-top:1px solid var(--line);margin-top:4px;padding-top:6px'><span><b>총 합계금액</b><small style='display:block;color:var(--sub);font-weight:400;font-size:12px'>고정지출 "+won(lxFixSum)+" + 생활비지출 "+won(lxVisSum)+" · 사용 "+(budget>0?Math.round(liv*100/budget):0)+"%</small></span><b style='font-size:16px'>"+won(liv)+"</b></div>";
+  +"<div class='row' style='border-top:1px solid var(--line);margin-top:4px;padding-top:6px'><span>체크카드 지출 (생활비 통장 · "+(budget>0?Math.round(lxVisSum*100/budget):0)+"%)</span><b class='warn'>"+won(lxVisSum)+"</b></div>"
+  +"<div class='row'><span>📌 고정 생활비 (내 통장 별도)</span><b>"+won(lxFixSum)+"</b></div>"
+  +"<div class='row' style='border-top:1px dashed var(--line);margin-top:3px;padding-top:5px'><span><b>🏠 이번 달 총 생활비 (변동 + 고정)</b></span><b style='font-size:16px'>"+won(lxVisSum+lxFixSum)+"</b></div>";
  const bi=BIZ.reduce((t,c)=>t+(s[c]||0),0), job=OTH.reduce((t,c)=>t+(s[c]||0),0), biz=s["사업비"]||0, etc=s["기타지출"]||0, net=bi+job-liv-biz-etc;$("etc").textContent=won(etc);
  $("bizIncTop").textContent=won(bi);
  $("bRows").innerHTML=BIZ.map((c,i)=>"<div class='row'><span>"+esc(c)+"</span><b class='plus'>"+won(s[c]||0)+"</b>"+mvBtns("b",i)+"</div>").join("")+"<div class='row' style='border-top:1px solid var(--line);margin-top:4px;padding-top:6px'><b>합계</b><b class='plus'>"+won(bi)+"</b></div>";
@@ -1365,7 +1374,7 @@ $("qInput").oninput=renderList;
 $("qInput").onkeydown=e=>{if(e.key==="Escape"&&$("qInput").value){$("qInput").value="";renderList()}};
 $("qClear").onclick=()=>{$("qInput").value="";renderList();$("qInput").focus()};
 render();
-const APP_VER="20261214_v26";
+const APP_VER="20261214_v27";
 /* ---- 항목 칸(카드) 자유 이동 및 숨김/복원 (▲ / ▼ / 숨김 + 드래그 ⠿ + PC·모바일 동기화) ---- */
 let layoutDoc={}, _draggingCard=false, hiddenCards=[];
 const CARD_LS_KEY="agy_main_card_order_v1";
@@ -1627,6 +1636,7 @@ $("gSync").onclick=async()=>{
    fillAcctSelect();
    const bd=docs.find(x=>x.id==="budget");
    livCustomBudget=(bd&&Number(bd.data().amount)>0)?Number(bd.data().amount):0;
+   livBudgetSchedule=(bd&&Array.isArray(bd.data().schedule))?bd.data().schedule:[];
    const ca=docs.find(x=>x.id==="livCumAdj");
    livCumAdj=ca?{baseOffset:Number(ca.data().baseOffset||0),months:Object.assign({},ca.data().months||{})}:{baseOffset:0,months:{}};
    const d=docs.find(x=>x.id==="cats");applyCats(d?d.data():{});
