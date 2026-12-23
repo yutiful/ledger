@@ -126,22 +126,21 @@ mark.hl{background:#fef08a;color:#111827;padding:0 2px;border-radius:3px}
  #items{display:grid;grid-template-columns:repeat(3,1fr);column-gap:24px}
 }
 .card.fxI{background:#e6f4ff}.card.fxE{background:#ffecec}
-@media(prefers-color-scheme:dark){.card.fxI{background:#16283a}.card.fxE{background:#3a1c1f}}
+.card.genE{border-top:4px solid #d97706;background:#fff7ed}.gen-amt{color:#c2410c}
+@media(prefers-color-scheme:dark){.card.fxI{background:#16283a}.card.fxE{background:#3a1c1f}.card.genE{background:#332414;border-top-color:#f59e0b}.gen-amt{color:#fbbf24}}
 #cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 #cal .h{text-align:center;font-size:12px;color:var(--sub)}
 #cal .d{min-height:62px;border:1px solid var(--line);border-radius:8px;padding:3px 4px;font-size:11px;line-height:1.3;overflow:hidden}
 #cal .d .n{font-size:12px;font-weight:700}#cal .d.t{border-color:var(--acc);border-width:2px}
 #cal .d .p{color:var(--grn);font-weight:700}#cal .d .m{color:var(--red)}#cal .d .f{opacity:.5}
 @media(min-width:1000px){#cal .d{min-height:78px;font-size:12px}}
-#gate{position:fixed;inset:0;background:var(--bg);z-index:99;display:flex;align-items:flex-start;justify-content:center;padding:60px 16px}
+#gate{position:fixed;inset:0;background:var(--bg);z-index:99;display:none;align-items:flex-start;justify-content:center;padding:60px 16px}
 #gate .card{width:100%;max-width:360px}#gate input{margin-bottom:8px}
 </style></head><body>
-<div id="gate"><div class="card"><h2 id="gH">🔒 가계부 잠금</h2>
-<div id="pairBox" style="display:none"><input id="pCode" type="text" placeholder="휴대폰 연결 코드 또는 링크 붙여넣기" autocomplete="off"><button type="button" class="go" id="pBtn">기기 연결하기</button></div>
-<div id="lockBox"><input id="g1" type="password" placeholder="비밀번호" autocomplete="off"><input id="g2" type="password" placeholder="한 번 더 입력" autocomplete="off" style="display:none">
-<button type="button" class="go" id="gBtn">열기</button></div><p id="gNote" style="color:var(--sub);font-size:13px">불러오는 중…</p></div></div>
+<div id="gate"><div class="card"><h2 id="gH">📱 휴대폰 가계부 최초 1회 연결</h2>
+<div id="pairBox" style="display:none"><input id="pCode" type="text" placeholder="휴대폰 연결 코드 또는 링크 붙여넣기" autocomplete="off"><button type="button" class="go" id="pBtn">기기 연결하기</button></div><p id="gNote" style="color:var(--sub);font-size:13px"></p></div></div>
 <main>
-<h1><span><img src="https://yutiful.github.io/ledger/favicon.png?v=4" alt="" style="width:24px;height:24px;border-radius:6px;vertical-align:-5px;margin-right:5px">지현 가계부 <button type="button" id="gLock" style="width:auto;padding:4px 10px;font-size:13px;cursor:pointer">🔒</button> <button type="button" id="gSync" title="동기화 새로고침" style="width:auto;padding:4px 10px;font-size:13px;cursor:pointer">🔄</button> <button type="button" id="gCols" title="칸 숨김 · 다시 보이기" style="width:auto;padding:4px 10px;font-size:13px;cursor:pointer">👁 칸 관리</button></span><span class="mon"><button type="button" id="prev">‹</button><span id="mlabel"></span><button type="button" id="next">›</button></span></h1>
+<h1><span><img src="https://yutiful.github.io/ledger/favicon.png?v=4" alt="" style="width:24px;height:24px;border-radius:6px;vertical-align:-5px;margin-right:5px">지현 가계부 <button type="button" id="gSync" title="동기화 새로고침" style="width:auto;padding:4px 10px;font-size:13px;cursor:pointer">🔄</button> <button type="button" id="gCols" title="칸 숨김 · 다시 보이기" style="width:auto;padding:4px 10px;font-size:13px;cursor:pointer">👁 칸 관리</button></span><span class="mon"><button type="button" id="prev">‹</button><span id="mlabel"></span><button type="button" id="next">›</button></span></h1>
 <div id="msg">불러오는 중…</div>
 <div id="hiddenQuickBar"></div>
 <div class="card" id="hiddenPanel" style="display:none">
@@ -205,9 +204,9 @@ mark.hl{background:#fef08a;color:#111827;padding:0 2px;border-radius:3px}
   <div id="fixLivExpRows"></div>
 </div>
 
-<div class="card inc" id="jobCard" data-cid="jobCard"><h2><span>🧑‍🍳 생활비 · 알바비</span></h2><div class="big plus" id="job"></div><div id="jobRows" style="margin-top:6px"></div></div>
+<div class="card inc" id="jobCard" data-cid="jobCard"><h2><span>💰 총 수익</span></h2><div class="big plus" id="job"></div><div id="jobRows" style="margin-top:6px"></div></div>
 
-<div class="card inc" id="bizIncCard" data-cid="bizIncCard"><h2><span>💼 사업 수익</span></h2><div class="big plus" id="bizIncTop"></div><div id="bRows" style="margin-top:6px"></div></div>
+<div class="card inc" id="bizIncCard" data-cid="bizIncCard"><h2><span>💼 사업 수익 내역</span></h2><div id="bRows" style="margin-top:2px"></div></div>
 
 <div class="card exp" id="livBudgetCard" data-cid="livBudgetCard"><h2><span id="livBudgetHeadTxt">🏠 지출 (생활비 예산 · 사업비 제외)</span></h2>
 <div class="big" id="lLeft"></div><div class="bar"><i id="lBar"></i></div>
@@ -217,7 +216,7 @@ mark.hl{background:#fef08a;color:#111827;padding:0 2px;border-radius:3px}
 
 <div class="card exp" id="livDetCard" data-cid="livDetCard"><h2><span id="livDetHeadTxt">🧾 생활비 상세 내역</span></h2><div class="big" id="expSum"></div><div id="expRows" style="max-height:320px;overflow:auto"></div></div>
 
-<div class="card exp fxE" id="genSumCard" data-cid="genSumCard"><h2><span>🧾 일반 지출 합계 (사업비·기타지출)</span></h2><div style="color:var(--sub);font-size:13px;margin-bottom:2px">총 합계금액</div><div class="big warn" id="genSum"></div></div>
+<div class="card genE" id="genSumCard" data-cid="genSumCard"><h2><span>🧾 일반 지출 합계 (사업비·기타지출)</span></h2><div style="color:var(--sub);font-size:13px;margin-bottom:2px">총 합계금액</div><div class="big gen-amt" id="genSum"></div></div>
 
 <div class="card exp" id="bizExpCard" data-cid="bizExpCard"><h2><span>🧾 사업비 지출 (생활비와 별도)</span></h2><div class="big" id="biz"></div><div id="bizNet" style="color:var(--sub)"></div><div id="bizRows" style="max-height:240px;overflow:auto"></div></div>
 
@@ -1547,11 +1546,10 @@ function render(){
   +(lxPersSum>0?"<div class='row'><span>💳 내 통장 지출 (토스·카카오 · 별도)</span><b>"+won(lxPersSum)+"</b></div>":"")
   +"<div class='row'><span>📌 고정 생활비 (내 통장 별도)</span><b>"+won(lxFixSum)+"</b></div>"
   +"<div class='row' style='border-top:1px dashed var(--line);margin-top:3px;padding-top:5px'><span><b>🏠 이번 달 총 생활비 (통장 합산)</b></span><b style='font-size:16px'>"+won(lxBankSum+lxPersSum+lxFixSum)+"</b></div>";
- const bi=BIZ.reduce((t,c)=>t+(s[c]||0),0), job=OTH.reduce((t,c)=>t+(s[c]||0),0), biz=s["사업비"]||0, etc=s["기타지출"]||0, net=bi+job-liv-biz-etc;$("etc").textContent=won(etc);
- $("bizIncTop").textContent=won(bi);
- $("bRows").innerHTML=BIZ.map((c,i)=>"<div class='row'><span>"+esc(c)+"</span><b class='plus'>"+won(s[c]||0)+"</b>"+mvBtns("b",i)+"</div>").join("")+"<div class='row' style='border-top:1px solid var(--line);margin-top:4px;padding-top:6px'><b>합계</b><b class='plus'>"+won(bi)+"</b></div>";
- $("job").textContent=won(job);
- $("jobRows").innerHTML=OTH.map(c=>"<div class='row'><span>"+esc(c)+"</span><b class='plus'>"+won(s[c]||0)+"</b></div>").join("");
+ const bi=BIZ.reduce((t,c)=>t+(s[c]||0),0), job=OTH.reduce((t,c)=>t+(s[c]||0),0), totalInc=(s["생활비"]||0)+(s["알바비"]||0)+bi, biz=s["사업비"]||0, etc=s["기타지출"]||0, net=bi+job-liv-biz-etc;$("etc").textContent=won(etc);
+ $("bRows").innerHTML=BIZ.map((c,i)=>"<div class='row'><span>"+esc(c)+"</span><b class='plus'>"+won(s[c]||0)+"</b>"+mvBtns("b",i)+"</div>").join("");
+ $("job").textContent=won(totalInc);
+ $("jobRows").innerHTML=[["생활비",s["생활비"]||0],["알바비",s["알바비"]||0],["사업수익",bi]].map(([nm,val])=>"<div class='row'><span>"+esc(nm)+"</span><b class='plus'>"+won(val)+"</b></div>").join("");
  $("biz").textContent=won(biz);$("bizNet").textContent="사업 순이익(사업 수익 − 사업비) "+won(bi-biz);
  $("expSum").textContent=won(lxVisSum);$("genSum").textContent=won(gx.reduce((t,r)=>t-r.amount,0));
  $("expRows").innerHTML=lxVis.length?lxVis.map(r=>{const an=acctNameById(r.acct);return "<div class='row'><span>"+esc(r.memo)+(an?"<span class='badge-acct'>"+esc(an)+"</span>":"")+" <small style='color:var(--sub)'>"+r.date.slice(5).replace("-","/")+" · "+esc(normCat(r.cat,r.amount))+"</small></span><b>"+won(-r.amount)+"</b><button type='button' class='x' title='삭제' data-id='"+esc(r.id)+"'>✕</button></div>"}).join(""):"<div style='color:var(--sub);font-size:13px'>이번 달 지출이 없어요</div>";
@@ -1620,7 +1618,7 @@ $("qInput").oninput=renderList;
 $("qInput").onkeydown=e=>{if(e.key==="Escape"&&$("qInput").value){$("qInput").value="";renderList()}};
 $("qClear").onclick=()=>{$("qInput").value="";renderList();$("qInput").focus()};
 render();
-const APP_VER="20261221_v35";
+const APP_VER="20261224_v36";
 /* ---- 항목 칸(카드) 자유 이동 및 숨김/복원 (▲ / ▼ / 숨김 + 드래그 ⠿ + PC·모바일 동기화) ---- */
 let layoutDoc={}, _draggingCard=false, hiddenCards=[];
 const CARD_LS_KEY="agy_main_card_order_v1";
@@ -1633,8 +1631,8 @@ const CARD_LABELS={
  fixIncCard:"📌 매달 고정 수익",
  fixExpCard:"📌 매달 고정 지출 (사업비·기타)",
  fixLivExpCard:"📌 매달 생활비 고정지출",
- jobCard:"🧑‍🍳 생활비 · 알바비",
- bizIncCard:"💼 사업 수익",
+ jobCard:"💰 총 수익",
+ bizIncCard:"💼 사업 수익 내역",
  livBudgetCard:"🏠 생활비 예산 · 지출",
  livCumCard:"💰 매달 생활비 남은 금액 · 누적",
  livDetCard:"🧾 생활비 상세 내역",
@@ -1649,24 +1647,25 @@ function getCardLabel(cid){return CARD_LABELS[cid]||cid}
 function renderHiddenControls(){
  const panel=$("hiddenPanel"), qbar=$("hiddenQuickBar"), body=$("hiddenPanelBody"), allBtn=$("btnShowAllCards");
  if(!panel||!qbar||!body) return;
- const panelOpen=(panel.style.display!=="none");
  if(allBtn) allBtn.style.display=hiddenCards.length?"inline-block":"none";
- if(hiddenCards.length&&!panelOpen){
-  qbar.style.display="flex";
-  qbar.innerHTML="<span style='color:var(--sub);font-weight:600'>숨긴 칸 "+hiddenCards.length+"개:</span>"+
-   hiddenCards.map(cid=>"<button type='button' class='hp-chip is-hidden' data-restore='"+esc(cid)+"' title='눌러서 다시 보이기'>+ "+esc(getCardLabel(cid))+"</button>").join("")+
-   "<button type='button' class='acct-btn' data-show-all='1' style='margin-left:auto'>모두 보이기</button>";
- }else{
-  qbar.style.display="none";
-  qbar.innerHTML="";
- }
+ qbar.style.display="none";
+ qbar.innerHTML="";
  const cards=getMainCards();
- body.innerHTML="<div class='hp-chips'>"+cards.map(c=>{
-  const cid=c.dataset.cid, hid=hiddenCards.includes(cid);
-  return "<button type='button' class='hp-chip "+(hid?"is-hidden":"is-shown")+"' data-toggle-cid='"+esc(cid)+"' title='"+(hid?"눌러서 다시 보이기":"눌러서 이 칸 숨기기")+"'>"+
-   (hid?"+ "+esc(getCardLabel(cid))+" (숨김됨)":"✓ "+esc(getCardLabel(cid)))+
-  "</button>";
- }).join("")+"</div>";
+ if(hiddenCards.length){
+  const hiddenHtml=hiddenCards.map(cid=>"<button type='button' class='hp-chip is-hidden' data-toggle-cid='"+esc(cid)+"' title='눌러서 다시 보이기'>+ "+esc(getCardLabel(cid))+"</button>").join("");
+  const shownCards=cards.filter(c=>!hiddenCards.includes(c.dataset.cid));
+  const shownHtml=shownCards.map(c=>{
+   const cid=c.dataset.cid;
+   return "<button type='button' class='hp-chip is-shown' data-toggle-cid='"+esc(cid)+"' title='눌러서 이 칸 숨기기'>✓ "+esc(getCardLabel(cid))+"</button>";
+  }).join("");
+  body.innerHTML="<div class='hp-chips'>"+hiddenHtml+"</div>"+
+   "<details style='margin-top:8px'><summary style='cursor:pointer;color:var(--sub);font-size:12.5px'>다른 칸 숨기기 (전체 칸 관리)</summary><div class='hp-chips'>"+shownHtml+"</div></details>";
+ }else{
+  body.innerHTML="<div class='hp-chips'>"+cards.map(c=>{
+   const cid=c.dataset.cid;
+   return "<button type='button' class='hp-chip is-shown' data-toggle-cid='"+esc(cid)+"' title='눌러서 이 칸 숨기기'>✓ "+esc(getCardLabel(cid))+"</button>";
+  }).join("")+"</div>";
+ }
 }
 function applyHiddenCards(arr){
  const validIds=new Set(getMainCards().map(c=>c.dataset.cid));
@@ -1893,27 +1892,14 @@ $("gSync").onclick=async()=>{
    e=>{clearTimeout(t);$("msg").textContent="불러오기 실패: "+e.message});
  }catch(e){clearTimeout(t);$("msg").textContent="연결 실패"}
 })();
-// ---- 잠금 (비밀번호는 솔트를 친 해시로만 저장) ----
-(()=>{let lk=null,gCol=null,first=true,idle=null;const te=new TextEncoder();
- const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))), ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
- async function hash(p,salt){const k=await crypto.subtle.importKey("raw",te.encode(p),"PBKDF2",false,["deriveBits"]);return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},k,256))}
+// ---- 모바일 최초 1회 기기 연결 안내 (비밀번호 잠금 해제됨) ----
+(()=>{
  function showPair(){
   $("gate").style.display="flex";$("gH").textContent="📱 휴대폰 가계부 최초 1회 연결";
-  $("lockBox").style.display="none";$("pairBox").style.display="block";
+  $("pairBox").style.display="block";
   $("gNote").textContent="PC 안내창의 QR코드를 찍거나 연결 코드를 붙여넣어 주세요 (최초 1회만 하면 자동 유지됩니다)";
   $("pBtn").onclick=()=>{const p=parsePairToken($("pCode").value);if(!p){$("gNote").textContent="연결 코드 형식이 올바르지 않아요";return}localStorage.setItem(PAIR_KEY,JSON.stringify(p));location.reload()};
  }
- function show(){$("gate").style.display="flex";$("pairBox").style.display="none";$("lockBox").style.display="block";$("g1").value="";$("g2").value="";const f=!lk;$("gH").textContent=f?"🔒 가계부 비밀번호 만들기":"🔒 가계부 잠금";
-  $("g2").style.display=f?"block":"none";$("gBtn").textContent=f?"만들기":"열기";$("gNote").textContent=f?"가계부를 열 때마다 넣을 비밀번호예요 (4자 이상)":"";$("g1").focus()}
- function poke(){clearTimeout(idle);if($("gate").style.display==="none")idle=setTimeout(show,10*60000)}
- ["click","keydown","touchstart"].forEach(e=>document.addEventListener(e,poke,{passive:true}));
- async function go(){const p=$("g1").value;if(!p){$("gNote").textContent="비밀번호를 넣어 주세요";return}
-  if(!lk){if(p.length<4){$("gNote").textContent="4자 이상으로 만들어 주세요";return}if(p!==$("g2").value){$("gNote").textContent="두 번 입력한 비밀번호가 달라요";return}
-   const salt=crypto.getRandomValues(new Uint8Array(16));lk={salt:b64(salt),h:await hash(p,salt),uts:Date.now()};try{await gCol.doc("lock").set(lk)}catch(e){$("gNote").textContent="저장 실패: "+e.message;lk=null;return}}
-  else if(await hash(p,ub(lk.salt))!==lk.h){$("gNote").textContent="비밀번호가 틀렸어요";return}
-  $("gate").style.display="none";poke()}
- $("gBtn").onclick=go;$("g1").onkeydown=$("g2").onkeydown=e=>{if(e.key==="Enter")go()};$("gLock").onclick=e=>{e.stopPropagation();clearTimeout(idle);show()};
- (async()=>{try{const db=await openDb();if(!db){showPair();return}
-  gCol=db.collection("settings");gCol.onSnapshot(s=>{const d=(s.docs||[]).find(x=>x.id==="lock");lk=d?d.data():null;if(first){first=false;show()}},e=>{$("gNote").textContent="불러오기 실패: "+(e&&e.message||"")})}
-  catch(e){$("gNote").textContent="연결 실패"}})()})();
+ (async()=>{try{const db=await openDb();if(!db){showPair();return}$("gate").style.display="none"}catch(e){$("gate").style.display="none"}})();
+})();
 </script></body></html>
